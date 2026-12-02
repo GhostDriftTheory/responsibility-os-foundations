@@ -20,21 +20,20 @@ Three ingredients:
 - **Finite closure** gives conditions under which the part you did not directly verify cannot overturn the conclusion.
 - **Responsibility OS** maps that conclusion to the objects, authority, timing, effects, and change-conditions under which it may be used.
 
-## Why it matters: assurance under changing conditions
+## Why this mathematical structure matters
 
-Regulations, accounting standards, business segments, and operating conditions change over time.
+The significance of combining Beacon and Finite Closure within the Responsibility OS lies in connecting evidence design, mathematically justified omission, execution verification, and responsibility succession through a common mathematical structure.
 
-The Responsibility OS connects goal-driven evidence design, mathematically justified omission, execution verification, and responsibility succession within a common mathematical structure.
+Rather than introducing separate mechanisms for each assurance task, this architecture provides a common foundation for:
 
-Rather than preserving only verification results, it preserves the grounds and conditions under which verification can be omitted. When conditions change, the objective is to distinguish:
+- **Verification economy:** reducing unnecessary observation and verification while preserving the intended assurance.
+- **Adaptability:** determining whether previous assurance and omission remain justified when regulations, standards, or operating conditions change.
+- **Cross-industry applicability:** applying the same assurance structure across physical systems, information systems, and organizational decision-making.
+- **Interoperability:** transferring and reusing assurance evidence across organizational and system boundaries under explicit validity conditions.
 
-- **Still valid:** existing evidence remains sufficient.
-- **Re-verification required:** existing evidence is no longer sufficient.
-- **Non-compliant:** the revised criterion is demonstrably violated.
+Sections 3.3 and 5.1–5.4 demonstrate specific mathematical properties supporting this architecture, including threshold re-evaluation, evidence withdrawal, and responsibility succession.
 
-Section 3.3 demonstrates all three outcomes using the same finite evidence under different thresholds, provided its underlying assumptions remain valid. Sections 5.1–5.4 address evidence withdrawal, boundary changes, and responsibility succession.
-
-This industry-independent architecture provides a potential basis for reducing duplicated verification, limiting re-verification costs, and improving interoperability across organizations.
+These capabilities are intended as consequences of the unified mathematical structure rather than independently added functions. Their general economic and operational advantages remain subjects of comparative evaluation.
 
 ## Contents
 
