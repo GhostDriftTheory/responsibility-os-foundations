@@ -1,0 +1,5 @@
+name = "responsibility-os-mathematical-foundations"
+defaultTargets = ["ResponsibilityOS"]
+
+[[lean_lib]]
+name = "ResponsibilityOS"

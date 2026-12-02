@@ -1,0 +1,31 @@
+name: Verify Lean and Python
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build Lean proofs
+        uses: leanprover/lean-action@v1
+        with:
+          auto-config: false
+          build: true
+          build-args: "--wfail"
+          use-github-cache: false
+          use-mathlib-cache: false
+      - name: Run Beacon evidence checks
+        run: python3 verify_beacon_evidence.py
+      - name: Run responsibility handoff checks
+        run: python3 verify_responsibility_handoff.py
