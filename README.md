@@ -20,6 +20,22 @@ Three ingredients:
 - **Finite closure** gives conditions under which the part you did not directly verify cannot overturn the conclusion.
 - **Responsibility OS** maps that conclusion to the objects, authority, timing, effects, and change-conditions under which it may be used.
 
+## Why it matters: assurance under changing conditions
+
+Regulations, accounting standards, business segments, and operating conditions change over time.
+
+The Responsibility OS connects goal-driven evidence design, mathematically justified omission, execution verification, and responsibility succession within a common mathematical structure.
+
+Rather than preserving only verification results, it preserves the grounds and conditions under which verification can be omitted. When conditions change, the objective is to distinguish:
+
+- **Still valid:** existing evidence remains sufficient.
+- **Re-verification required:** existing evidence is no longer sufficient.
+- **Non-compliant:** the revised criterion is demonstrably violated.
+
+Section 3.3 demonstrates all three outcomes using the same finite evidence under different thresholds, provided its underlying assumptions remain valid. Sections 5.1–5.4 address evidence withdrawal, boundary changes, and responsibility succession.
+
+This industry-independent architecture provides a potential basis for reducing duplicated verification, limiting re-verification costs, and improving interoperability across organizations.
+
 ## Contents
 
 | File | What it is |
