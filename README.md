@@ -1,5 +1,7 @@
 # Responsibility OS — Mathematical Foundations
 
+![Verify Lean and Python](https://github.com/<owner>/responsibility-os-mathematical-foundations/actions/workflows/verify.yml/badge.svg)
+
 **Beacon, Finite Closure, and the preservation of assurance semantics — with comparative analysis and reproducible verification.**
 
 This repository accompanies a technical research report by AI Assurance, Inc. It documents the mathematical core of the *Responsibility OS* and provides two self-contained Python programs for the numerical checks and a Lean 4 development for the theorems listed below. It is published to make the constructions inspectable and to invite independent, adversarial review.
