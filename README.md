@@ -1,6 +1,6 @@
 # Responsibility OS — Mathematical Foundations
 
-![Verify Lean and Python](https://github.com/<owner>/responsibility-os-mathematical-foundations/actions/workflows/verify.yml/badge.svg)
+![Verify Lean and Python](https://github.com/GhostDriftTheory/responsibility-os-mathematical-foundations/actions/workflows/verify.yml/badge.svg)
 
 **Beacon, Finite Closure, and the preservation of assurance semantics — with comparative analysis and reproducible verification.**
 
