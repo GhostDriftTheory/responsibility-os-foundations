@@ -2,103 +2,113 @@
 
 [![Verify Lean and Python](https://github.com/GhostDriftTheory/responsibility-os-foundations/actions/workflows/verify.yml/badge.svg)](https://github.com/GhostDriftTheory/responsibility-os-foundations/actions)
 
-**Beacon, Finite Closure, and the preservation of assurance semantics — with comparative analysis and reproducible verification.**
+Beacon, finite closure, and the preservation of assurance semantics — with reproducible checks and machine-checked proofs.
 
-This repository accompanies a technical research report by AI Assurance, Inc. It documents the mathematical core of the *Responsibility OS* and provides two self-contained Python programs for the numerical checks and a Lean 4 development for the theorems listed below. It is published to make the constructions inspectable and to invite independent, adversarial review.
-
-> This is a technical **self-evaluation by the authors, not an independent peer review.**
+This repository is a technical research report by AI Assurance, Inc., together with reproducible Python checks and a Lean 4 development. It is published to be inspected and, above all, **to be attacked** by external reviewers. It is a self-evaluation by the authors, not an independent peer review.
 
 ## The question
 
-Suppose a finite set of observations proves that an operation meets a numeric criterion. That proof answers only *part* of what a later decision needs: who was authorized to adopt the operation, whether the authorization still held at execution time, whether the intended effect actually occurred, and whether the result may still be used after its supporting evidence has expired.
+A finite measurement can prove that an operation meets a numeric criterion. A real decision needs more than that number: *who* was authorized to adopt the operation, whether that authority still held at execution, whether the intended effect actually occurred, and whether the result may still be relied on after the evidence that justified it has expired.
 
-The Responsibility OS addresses: **given such finite evidence, what may be decided with it, and how is the evidence passed to later stages (adoption → execution → finalization → cross-boundary succession) without erasing the distinctions those later decisions require?**
+So the question this work takes seriously is:
 
-Three ingredients:
+> **Given only finite observation and finite computation, how far can we settle assurance *and* the responsibility that rides on it — and exactly what must be preserved to carry a verdict from one stage, boundary, or organization to the next?**
 
-- **Beacon** ties an assurance goal to a finite observation window and target.
-- **Finite closure** gives conditions under which the part you did not directly verify cannot overturn the conclusion.
-- **Responsibility OS** maps that conclusion to the objects, authority, timing, effects, and change-conditions under which it may be used.
+The interesting part is not that a finite certificate exists, but *how you generate the finite evidence a given assurance goal actually needs*, and *what you are allowed to decide with it afterwards*.
 
-## Why this mathematical structure matters
+## The answer this work constructs
 
-The significance of combining Beacon and Finite Closure within the Responsibility OS lies in connecting evidence design, mathematically justified omission, execution verification, and responsibility succession through a common mathematical structure.
+Beacon × finite closure answers the question as a single chain. This repository builds a concrete finite model of that chain and verifies it two ways — reproducible rational-arithmetic checks (Python) and machine-checked theorems (Lean 4). The chain:
 
-Rather than introducing separate mechanisms for each assurance task, this architecture provides a common foundation for:
+1. **Bound the residual analytically *and* dynamically, from the same mathematical structure.** The same Beacon observation matrix yields a rational margin that both (a) bounds the identification error of a static estimate and (b) bounds the finite-horizon trajectory error of an explicitly constructed discrete-time system driven by that matrix. One Beacon matrix produces both guarantees, not two unrelated arguments. (The dynamic side is a discrete-time construction; the continuous-time dissipation argument stays in the report's prose and is not part of the Lean.)
+   → `beacon_static`, `beacon_dynamic` (`ObservationClosure`), on `trajectory_error_bound`, `state_invariant`, `one_sided_tail` (`ObservationClosure`), `uniform_row_margin` (`BeaconEvidence`), `uniform_pulse_energy` (`RowMargin`).
 
-- **Verification economy:** reducing unnecessary observation and verification while preserving the intended assurance.
-- **Adaptability:** determining whether previous assurance and omission remain justified when regulations, standards, or operating conditions change.
-- **Cross-industry applicability:** applying the same assurance structure across physical systems, information systems, and organizational decision-making.
-- **Interoperability:** transferring and reusing assurance evidence across organizational and system boundaries under explicit validity conditions.
+2. **Derive which observations are *needed* — and prove the count is minimal.** From the target question, derive the required observations, bound how many distinct rows a window actually acquires, and, in the limited model, prove that **two observations are decisive and that no single observation is**.
+   → `minimum_two` (`EvidenceToHandoff`), `observation_count`, `input_cone_suffices`, `cone_count_formula` (`ObservationClosure`), `exactDecoder_iff` (`EvidenceDecoding`).
 
-Sections 3.3 and 5.1–5.4 demonstrate specific mathematical properties supporting this architecture, including threshold re-evaluation, evidence withdrawal, and responsibility succession.
+3. **Turn the bound into a rule verdict, keeping the non-applicability witness.** The rational interval decides a threshold rule (applies / does not apply / hold) and keeps the explicit witness for why a rule does *not* fire.
+   → `four_pulse_thresholds`, `decision_sound` (`BeaconEvidence`).
 
-These capabilities are intended as consequences of the unified mathematical structure rather than independently added functions. Their general economic and operational advantages remain subjects of comparative evaluation.
+4. **Split responsibility that the number alone cannot.** The same numeric record, with authority / effect / current-validity distinguished, resolves into eight distinct responsibility states; forgetting any one of them is provably un-decodable.
+   → `no_decoder_after_omission`, `full_answers_separate` (`BeaconEvidence`).
+
+5. **Carry the verdict across expiry and across organizations — and show what breaks if you don't.** Preserving every currently-valid joined result is provably *insufficient* once evidence is withdrawn: the keyed correspondence must be kept. There is a necessary-and-sufficient condition for sound succession and the minimal information to restore it; obligations open at a boundary persist through lineage updates; and a failed or pending resource re-check blocks finalization however favorable the number is.
+   → `current_rows_insufficient`, `staged_verdict_exact`, `handoff_exact` (`ResponsibilityHandoff`), `live_and_withdrawn_finalization`, `local_upper_iff_same_probes`, `actual_responses_need_three_bits`, `resource_block_survives_handoff` (`EvidenceToHandoff`), `history_has_endpoint`, `merge_preserves_sources`, `recheck_blocks_finalization` (`ObligationLineage`).
+
+No single step is claimed to be unprecedented. The point is that the **whole chain — from generating the finite evidence to settling responsibility after it expires — is now one concrete, reproducible, machine-checked object** an outside reviewer can run and try to break.
+
+## Machine-checked headline results (this update)
+
+The update turns the later half of the chain — not just the observation, but the responsibility that rides on it — into checkable theorems (all in `EvidenceToHandoff`):
+
+| Theorem | What it establishes |
+|---|---|
+| `minimum_two` | In the limited model, two observations are decisive and no single observation is. |
+| `verified_endpoints` | A certificate that verifies yields a recomputed guarantee interval that actually contains the true coefficient — soundness of the replayed evidence. |
+| `high_iff_withdrawn` | A counterexample to the guarantee is reachable in the base model **iff** some evidence has been withdrawn: expiry revives exactly what live evidence excluded. |
+| `handoff_matches_raw` | The certificate-based verdict after succession matches the direct, case-by-case verdict. |
+| `reachable_reviews` | Across all eight withdrawal states, the current review is `nonApplicable` while evidence is live and `hold` once any is withdrawn; a historical packet cannot certify a new generation's live review. |
+
+The last four are what separate *an observation technique* from *a responsibility-assurance substrate*: the evidence is generated, its recomputation is sound, its expiry is accounted for, and its verdict survives being carried across a boundary.
+
+## Why this matters
+
+The construction is aimed at four practical properties. These are the value the structure is **designed to enable**, stated as motivation — not as proven empirical or economic results (see *What is — and is not — claimed*):
+
+- **Verification economy** — deriving the evidence actually required by an assurance goal is designed to reduce unnecessary observation and verification, while enabling the reuse of valid evidence across stages and compatible rule changes without lowering the assurance level.
+- **Adaptability** — the same evidence answers different threshold rules and survives rule changes, with an explicit *hold* when the interval is no longer sharp enough.
+- **Cross-industry applicability** — the Beacon × finite-closure mathematical structure is designed for reuse across domains wherever the required residual bounds and assurance conditions can be established, rather than being tied to a single industry-specific implementation.
+- **Interoperability** — the succession machinery is built to carry assurance evidence across organizational boundaries and generations, re-checking what must be re-checked instead of discarding it.
 
 ## Contents
 
 | File | What it is |
 |---|---|
-| `research_report_ja.md` | The research report (Japanese). Full statements, proofs, prior-work comparison, and scope. |
-| `verify_beacon_evidence.py` | Reproduces §3: rational evidence from the Beacon kernel; identification margin μ = 39/6400; three threshold decisions; the strict responsibility refinement (1 numeric class → 8). |
-| `verify_responsibility_handoff.py` | Reproduces §5: same-evidence / different-verdict counterexamples; a necessary-and-sufficient succession condition under expiry; equivalence to shared-key max-plus across 92,160 cases; an obligation-history check. |
-| `ResponsibilityOS.lean` and `ResponsibilityOS/` | Lean proofs for the finite observation certificate, exact decisions, withdrawal-aware handoff, and obligation history. The root module imports the entire proof library. |
-| `lean-toolchain`, `lakefile.toml`, `lake-manifest.json` | Pinned Lean 4.19.0 project. All proof dependencies ship with the Lean distribution. |
+| `research_report_ja.md` | The research report (Japanese): full statements, proofs, prior-work comparison (§6), scope and refutation routes (§6.2), assumptions (Appendices A–B). |
+| `verify_beacon_evidence.py` | Reproduces the §3 construction: rational evidence from the Beacon kernel, identification margin, threshold decisions, and the eight-state responsibility refinement. |
+| `verify_responsibility_handoff.py` | Reproduces the §5 comparison: same-evidence / different-verdict counterexamples, the succession condition, equivalence to shared-key max-plus (92,160 cases, 0 mismatch), and the obligation-history check. |
+| `ResponsibilityOS.lean`, `ResponsibilityOS/` | The Lean 4 proofs. The root module imports the whole library. |
+| `lean-toolchain`, `lakefile.toml`, `lake-manifest.json` | Pinned Lean 4.19.0 project; all proof dependencies ship with the Lean distribution. |
+| `.github/workflows/verify.yml` | CI: builds the Lean project and runs both Python scripts on every push / pull request. |
 
-In the report, the circled labels ③ and ④ correspond to `verify_beacon_evidence.py` and `verify_responsibility_handoff.py` respectively.
+In the report, the circled labels ③ and ④ correspond to `verify_beacon_evidence.py` and `verify_responsibility_handoff.py`.
 
-## Reproducing the verification
+## Reproduce
 
-### Continuous integration (GitHub Actions)
-
-[`.github/workflows/verify.yml`](.github/workflows/verify.yml) builds the Lean project with its pinned toolchain and runs both Python verification scripts on every push and pull request, and on manual dispatch. In the repository's **Actions** tab, select **Verify Lean and Python** to inspect the results for each commit. Lean build warnings are treated as failures, and the workflow does not reuse cached build artifacts. Keep the `.github/workflows/` directory when uploading. The workflow checks the included finite models and proofs; a passing run does not establish patent novelty or validate a production deployment.
-
-### Local verification
+**Python** (standard library only, no network, exact rational arithmetic):
 
 ```sh
 python3 verify_beacon_evidence.py
 python3 verify_responsibility_handoff.py
 ```
 
-Standard library only (Python 3.9+; the second script also runs on 3.8+). No arguments, no network access, no file writes. All bounds use exact rational arithmetic, so there is no floating-point error. Each script aborts with an error if any checked value fails; a clean run reproduces the values in Appendix A of the report.
+The two scripts are coupled (the handoff script imports the beacon script), so run both **from the repository root**.
 
-### Machine-checked proofs
-
-From the directory containing `lean-toolchain`, with Lean 4.19.0 and its matching Lake installed, run:
+**Lean** (Lean 4.19.0, pinned via `lean-toolchain`, no external packages):
 
 ```sh
 lake build
 ```
 
-The default build checks all modules. It needs no additional Lean packages. Python checks run separately. The theorem names below are searchable in the indicated files; Appendix A of the [Japanese report](research_report_ja.md) explains the assumptions.
+CI runs `lake build` with warnings treated as errors, plus both Python scripts, on every push and pull request.
 
-| Report | Lean module (under `ResponsibilityOS/`) | Theorem to inspect |
-|---|---|---|
-| §§3.2–3.3 | `BeaconEvidence.lean`, `RowMargin.lean`, `FourPulseRecovery.lean` | `uniform_row_margin`, `uniform_pulse_energy`, `from_rational_entry_boxes`, `four_pulse_thresholds` |
-| §4.1 | `BeaconEvidence.lean` | `profiles_cardinality`, `no_decoder_after_omission` |
-| §§4.2, 5.2 | `EvidenceDecoding.lean` | `exactDecoder_iff`, `upper_identifiable`, `exactSingletonSummary_separates` |
-| §§5.1–5.2 | `ResponsibilityHandoff.lean`, `EvidenceToHandoff.lean` | `staged_verdict_exact`, `local_upper_iff_same_probes`, `live_and_withdrawn_finalization`, `actual_responses_need_three_bits`, `three_bits_answer_actual_queries` |
-| §§5.3–5.4 | `ObligationLineage.lean`, `EvidenceToHandoff.lean` | `history_has_endpoint`, `merge_preserves_sources`, `resource_block_survives_handoff` |
+## What is — and is not — claimed
 
-**What enters the proofs.** The four rational intervals enclosing the continuous kernel integrals are inputs to Lean. The Python program computes them; the Lean proofs check the finite matrix and threshold arithmetic from those entries. For a four-by-four rational matrix and rational signal coefficients, membership in the sixteen entry intervals and the four measurement-error bounds imply the first-coefficient enclosure directly. Each matrix and signal may use its own positive common denominator. The same row margin bounds the squared observation energy for finite symmetric matrices on the stated integer scale. The handoff theorem assumes that a common key permits all active left/right pairings and that the recipient knows which evidence has been withdrawn. The history theorem assumes an authorized witness for each declared transfer or termination. The general decoder theorem uses classical choice to establish existence.
+**Claimed.** A specific finite-model construction of the chain above, verified two ways: reproducible rational-arithmetic checks, and machine-checked Lean theorems with no `sorry`, no `axiom`, and no `native_decide`.
 
-## Key results (within the specified finite models)
+**Scope and inputs.**
+- The **continuous-kernel integral enclosures are inputs** (computed by validated rational numerics in Python). Lean checks everything downstream of them, not the integral itself.
+- The dynamics formalized in Lean are **discrete-time** (contraction, state invariance, finite-horizon trajectory error) built from the same Beacon matrix. The continuous-time dissipation argument stays in the report's prose and is **not** part of the Lean.
+- **General vs. limited-model scope.** The static margin and energy bound, the discrete-time contraction / state-invariance / finite-horizon trajectory-error bounds, the tail estimate, and the handoff reconstruction equivalence are **general theorems** — arbitrary finite dimension / horizon, within their stated hypotheses (`uniform_row_margin`, `uniform_pulse_energy`, `state_invariant`, `trajectory_error_bound`, `one_sided_tail`, `handoff_exact`, `staged_verdict_exact`). The **exact** observation minimality (`minimum_two`) and the full eight-withdrawal-state results (`high_iff_withdrawn`, `reachable_reviews`) are proved in **small finite models with explicit independence assumptions**.
 
-- A single observation margin yields **both** an identification bound and an energy lower bound (μ = 39/6400).
-- Adding the responsibility questions — authority, effect, and current validity — **strictly refines** what the same numeric evidence can decide (1 class → 8).
-- Under expiry, preserving *all currently valid joined results* is **insufficient**: if the keyed correspondence between cases is dropped, the post-expiry verdict cannot be recovered. The report gives a necessary-and-sufficient condition for sound succession, and the minimum information needed to restore it (⌈log₂ C(m, k)⌉ bits; 6 classes / 3 bits for m = 4, k = 2).
+**Not established.**
+- *Reconstructibility, stated precisely:* the **verdict computation of the §5 handoff finite model** is reproducible by shared-key max-plus / semiring calculus given the same keyed information (`handoff_exact`, `staged_verdict_exact`, confirmed across 92,160 cases). This concerns the handoff verdict **only** — not evidence generation, not the dynamic bounds, not the construction as a whole. The contribution is *which relations must be preserved and the cost of discarding them*, not a new computational capability.
+- The novelty of a general mathematical principle, historical priority, and a general cost advantage over existing approaches have not been established by this study.
+- Patent novelty and inventive step are not assessed by this report. The reconstructibility of a verdict does not, by itself, establish that the overall technical construction was obvious over the prior art.
+- The foundational Beacon preprints are author-published and not peer-reviewed; §3.1 of the report corrects an error in one of them.
+- This is a self-evaluation and has not been independently reviewed. **That is the next step — and this repository exists to make it cheap.**
 
-## Relation to prior work, and limitations
-
-These are stated plainly, because they bound what this repository claims.
-
-- **The limited-model verdicts are reconstructible by existing calculus.** The 92,160-case check confirms that shared-key **max-plus / semiring** computation reproduces the same decisions when given the same keyed information; the report also sketches embeddings into Proof-Carrying Data and Proof-Carrying Contracts. The contribution is therefore **not** a new computational capability.
-- **What is claimed** is the *design*: which relations must be preserved (derived from the assurance goal), a quantification of what is lost when they are discarded, and the wiring of that evidence to generation, expiry management, re-verification, and execution control.
-- **Not established:** a new general mathematical principle, historical priority, a general cost advantage, or patent novelty / inventive step. Reconstructibility of the verdicts does **not** show that the overall technical construction was obvious over the prior art; this report does not adjudicate any patent claim.
-- The foundational Beacon preprints are author-published and not peer-reviewed. §3.1 of the report corrects an error in one of them. The external Lean projects cited in the report are separate from the proofs in this repository.
-- Results hold in small finite models with explicit independence assumptions.
-
-See §6 and Appendices A–B of the report for the full comparison and scope, and §6.2 for how the claims can be refuted.
+For the full comparison with prior work and the explicit ways to refute these claims, see §6 and §6.2 of the report.
 
 ## How to cite
 
@@ -107,3 +117,4 @@ See §6 and Appendices A–B of the report for the full comparison and scope, an
 ## Rights
 
 Copyright © 2026 AI Assurance, Inc. All rights reserved. No copyright or patent license is granted beyond rights required by applicable law or GitHub's Terms of Service.
+
