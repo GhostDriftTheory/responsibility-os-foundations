@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """責任OSの比較定理を有限モデルで検算する。実行方法: python3 verify_responsibility_handoff.py
 
-Python 3.8 以上、標準ライブラリのみ。外部入力やファイルへの書き込みはない。
+Python 3.9 以上、標準ライブラリのみ。外部入力やファイルへの書き込みはない。
 負荷と閾値は 1/4 を単位とする整数。丸め誤差は生じない。
 
 verify_beacon_evidence.py の観測 y=(1/10,1/5,−1/20,0)、誤差半径1/1000で得られる x₁ の
-有理外包 [339/1000,705/1000] を証拠として受け取る。このファイルは独立に実行できる。
+有理外包 [339/1000,705/1000] で既存例を再現する。2行の省略証拠は同じディレクトリの
+観測生成関数を呼び、依存する生の報告から受領側で再計算する。
 二主体の加法モデルは共有キーで正確に結合できる。証拠の失効は
 禁止されていた可能事例を復活させる。失効だけで実際の違反を認定することはない。
 判定の肯定は全可能事例での裏付けを要し、無事例は別の結果として扱う。
@@ -18,6 +19,18 @@ from dataclasses import dataclass, replace
 from fractions import Fraction
 from itertools import combinations, product
 from math import comb
+import sys
+
+# 直接実行時にもチェックアウトへ .pyc を残さない。呼び出し元の設定は戻す。
+_bytecode_setting = sys.dont_write_bytecode
+try:
+    sys.dont_write_bytecode = True
+    from verify_beacon_evidence import (DIAGNOSTIC, ETA, KERNEL_BOXES, PRIOR, REPORT,
+                                        ObservationScope, compatible, dot, four_entries,
+                                        generate_omission, midpoint_witness, review_status,
+                                        sample_matrix, solve_linear, sweep)
+finally:
+    sys.dont_write_bytecode = _bytecode_setting
 
 
 @dataclass(frozen=True)
@@ -358,6 +371,207 @@ def check_obligation_history():
     return len(full), len(invalid)
 
 
+# §5 新しい2観測の省略証拠。モデル・校正・発行記録は受領者側の入力。
+# 各ビットは「その制約が基礎モデルから外れた」ことを示す。
+EVIDENCE_IDS = ('O0', 'O1', 'Xbound')
+
+
+@dataclass(frozen=True)
+class SourceRecord:
+    source: str
+    checked_in: int
+    value: Fraction
+
+
+def reference_scope(generation):
+    # この例の独立な受領者台帳。世代1では残存記録の対応と鮮度を改めて確認する。
+    return replace(ObservationScope(), generation=generation, valid_through=generation,
+                   row0_source=f'O0/g{generation}', row1_source=f'O1/g{generation}',
+                   prior_source=f'Xbound/g{generation}')
+
+
+def verify_omission(received, entries, reports, scope, current_epoch):
+    """発行側の上下界・依存リスト・余裕・有効の宣言を信用しない。"""
+    if (received is None or received.scope != scope or scope != reference_scope(0) or
+            entries != KERNEL_BOXES or
+            not scope.generation <= current_epoch <= scope.valid_through):
+        return 'HOLD'
+    status, checked = generate_omission(entries, reports, scope)
+    if checked is None:
+        return status
+    return status if checked == received else 'HOLD'
+
+
+def high_witness(entries, observations, revoked):
+    """固定M*で、撤回後も有効な生の報告・状態上界だけを用いる。"""
+    matrix = sample_matrix(entries, 4, lambda b, i, j: b[0] if i == j else b[1])
+    x = [Fraction(0)] * 4
+    if 'O0' in revoked:
+        x[0] = Fraction(1)
+        if 1 in observations:
+            x[1] = (observations[1] - matrix[1][0]) / matrix[1][1]
+    elif 'O1' in revoked:
+        x[1:] = [-PRIOR] * 3
+        x[0] = (observations[0] + ETA - dot(matrix[0][1:], x[1:])) / matrix[0][0]
+    elif 'Xbound' in revoked:
+        x[0] = Fraction(1)
+        x[1:3] = solve_linear([row[1:3] for row in matrix[:2]],
+                              [observations[i] - matrix[i][0] for i in (0, 1)])
+    else:
+        return None
+    bound = None if 'Xbound' in revoked else PRIOR
+    if (DIAGNOSTIC < x[0] <= 1 and
+            compatible(entries, matrix, x, observations, ETA, bound)):
+        return tuple(x)
+    return None
+
+
+def current_keys(entries, records, revoked, evidence, scope, current_epoch):
+    """発行時の記録は保存。現行資格を残存制約と証人から新たに評価する。"""
+    required = set(EVIDENCE_IDS) - revoked
+    generation = 1 if revoked else 0
+    if (scope != reference_scope(generation) or current_epoch != generation or
+            set(records) != required or not revoked.issubset(EVIDENCE_IDS) or
+            entries != KERNEL_BOXES):
+        return None
+    sources = dict(zip(EVIDENCE_IDS, (scope.row0_source, scope.row1_source, scope.prior_source)))
+    if any(record.source != sources[key] or record.checked_in != current_epoch
+           for key, record in records.items()):
+        return None
+    bound = records['Xbound'].value if 'Xbound' in records else None
+    if 'Xbound' in records and bound != scope.state_bound:
+        return None
+    active_reports = {i: records[key].value for i, key in enumerate(EVIDENCE_IDS[:2]) if key in records}
+    if bound is not None and sweep(entries, active_reports, ETA, bound, 4, 2) is None:
+        return ()  # 残存する制約だけで真の空性が証明された。
+    matrix, low = midpoint_witness(entries, active_reports)
+    if not (compatible(entries, matrix, low, active_reports, ETA, bound)
+            and low[0] <= DIAGNOSTIC):
+        return None  # 非空未確認のHOLD。空性の証明とは別。
+    if not revoked:
+        if verify_omission(evidence, entries, active_reports, scope, current_epoch) != '非適用':
+            return None
+        return (2, 3)
+    if high_witness(entries, active_reports, revoked) is None:
+        return None
+    return KEYS
+
+
+def stages_for_keys(keys, left, right, facts, boundary):
+    if keys is None:
+        return ('HOLD',) * 3  # 未確認のキーを空として射影しない。
+    upper = max_plus(local_table(left), local_table(right), False, keys)
+    return certificate_verdict(upper, 3, facts, boundary)
+
+
+def check_generated_handoff():
+    entries = four_entries()
+    reports = {0: REPORT[0], 1: REPORT[1]}
+    scope = reference_scope(0)
+    _, evidence = generate_omission(entries, reports, scope)
+    live = verify_omission(evidence, entries, reports, scope, 0)
+    require(live == '非適用' and evidence.upper < DIAGNOSTIC, "生成した区間の再検証")
+    for fake in (replace(evidence, upper=DIAGNOSTIC), replace(evidence, lower=Fraction(0)),
+                 replace(evidence, method='unchecked'), replace(evidence, margin=Fraction(10)),
+                 replace(evidence, observations=((0, Fraction(0)),)),
+                 replace(evidence, dependencies=('O0',))):
+        require(verify_omission(fake, entries, reports, scope, 0) == 'HOLD', "証拠の改変")
+    # 別の実在し得る報告から正しく再生成した証拠でも、受領者の原本と照合する。
+    revised = {0: reports[0] - ETA / 2, 1: reports[1]}
+    _, other_evidence = generate_omission(entries, revised, scope)
+    require(verify_omission(other_evidence, entries, revised, scope, 0) == '非適用' and
+            verify_omission(other_evidence, entries, reports, scope, 0) == 'HOLD' and
+            verify_omission(evidence, entries, {0: reports[0]}, scope, 0) == 'HOLD', '独立の取得原本')
+    altered_kernel = (entries[0], *reversed(entries[1:]))
+    require(verify_omission(evidence, altered_kernel, reports, scope, 0) == 'HOLD', '校正版の実体')
+    for field in ('subject', 'action', 'unit', 'rule', 'kernel', 'error_model', 'prior',
+                  'calibration', 'correlation_model', 'row0_source', 'row1_source', 'prior_source'):
+        changed = replace(scope, **{field: 'different'})
+        require(verify_omission(evidence, entries, reports, changed, 0) == 'HOLD', "証拠の適用範囲")
+    for changed in (replace(scope, state_bound=3), replace(scope, noise_radius=2 * ETA)):
+        require(verify_omission(evidence, entries, reports, changed, 0) == 'HOLD', '独立事前値と雑音')
+    require(verify_omission(evidence, entries, reports, scope, 1) == 'HOLD' and
+            verify_omission(evidence, entries, {0: 3, 1: 1}, scope, 0) == 'INVALID', "世代・矛盾")
+    # 同一の有効な数値証拠で規則だけを変更。新しい閾値の責任判断を別途行う。
+    require(review_status(evidence.lower, evidence.upper, Fraction(3, 5)) == '保留', "規則変更")
+    # 独立に供給された2世代の原本。旧証明書の値やIDから作り直さない。
+    records_at = [{key: SourceRecord(f'{key}/g{g}', g, value)
+                   for key, value in zip(EVIDENCE_IDS, (REPORT[0], REPORT[1], PRIOR))}
+                  for g in (0, 1)]
+    require(current_keys(entries, records_at[0], frozenset(), evidence, scope, 1) is None,
+            '期限後の旧証明書の再使用')
+    revoked_one = frozenset({'O1'})
+    retained = {k: r for k, r in records_at[1].items() if k not in revoked_one}
+    fresh = reference_scope(1)
+    contradictory = {**retained, 'O0': replace(retained['O0'], value=3)}
+    for remaining in (retained, contradictory):
+        for wrong_scope, now in ((scope, 0), (scope, 1), (fresh, 0), (fresh, 2)):
+            require(current_keys(entries, remaining, revoked_one, None, wrong_scope, now) is None,
+                    '撤回世代の照合を空性の判定より先に行う')
+        stale = {**remaining, 'O0': records_at[0]['O0']}
+        wrong_id = {**remaining, 'O0': replace(remaining['O0'], source='different')}
+        wrong_prior = {**remaining, 'Xbound': replace(remaining['Xbound'], value=3)}
+        for rejected in (stale, wrong_id, wrong_prior):
+            require(current_keys(entries, rejected, revoked_one, None, fresh, 1) is None,
+                    '残存する原本の世代・識別子・独立上界を照合')
+    require(current_keys(entries, contradictory, revoked_one, None, fresh, 1) == (),
+            '当世代の残存証拠から初めて空性を認定')
+    plus, minus = profile({1, 2}), profile({0, 2})
+    left = profile({1})
+    invalid = {**records_at[0], 'O0': replace(records_at[0]['O0'], value=3)}
+    absent = current_keys(entries, invalid, frozenset(), None, scope, 0)
+    unconfirmed = current_keys(entries, {}, frozenset(), evidence, scope, 0)
+    require(stages_for_keys(absent, left, plus, CLEAN, OLD) == (NO_CASE,) * 3 and
+            stages_for_keys(unconfirmed, left, plus, CLEAN, OLD) == ('HOLD',) * 3,
+            '矛盾した報告と欠損した報告を独立の段階結果にする')
+    records = []
+    for bits in product((False, True), repeat=len(EVIDENCE_IDS)):
+        revoked = frozenset(name for name, bit in zip(EVIDENCE_IDS, bits) if bit)
+        # 撤回後は過去の区間の上端も再生済みの過去判定も与えない。
+        epoch = 1 if revoked else 0
+        remaining = {k: r for k, r in records_at[epoch].items() if k not in revoked}
+        keys = current_keys(entries, remaining, revoked, evidence if not revoked else None,
+                            reference_scope(epoch), epoch)
+        require(keys is not None, "残存制約における存在証人が得られない")
+        joins = [tuple((a.key, a.load, b.load) for a in left for b in right
+                       if a.key == b.key and a.key in keys) for right in (plus, minus)]
+        uppers = tuple(max(a + b for _, a, b in rows) for rows in joins)
+        require(uppers == ((4, 2) if revoked else (2, 2)), "失効マスク別の上限")
+        if not revoked:
+            require(joins[0] == joins[1] == ((2, 0, 2), (3, 0, 0)), "現在全行の一致")
+        else:
+            require(len(joins[0]) == len(joins[1]) == 4, "複数撤回における行の重複")
+        for right, rows, upper in zip((plus, minus), joins, uppers):
+            local = max_plus(local_table(left), local_table(right), False, keys)
+            totals = [a + b for _, a, b in rows]
+            require(local == upper and stages_for_keys(keys, left, right, CLEAN, OLD)
+                    == direct_verdict(totals, 3, CLEAN, OLD), "生の照合と承継")
+        require(tuple(certificate_verdict(u, 3, CLEAN, OLD)[2] for u in uppers)
+                == ((False, True) if revoked else (True, True)), "失効後の責任判断")
+        # B−は数値判断が通っても現行の実行資格・効果・義務・資源条件を必要とする。
+        for facts, boundary, expected in (
+                (replace(CLEAN, attributed=False), OLD, (False, False, False)),
+                (replace(CLEAN, authorized_at_action=False), OLD, (True, False, False)),
+                (replace(CLEAN, effect_record=False), OLD, (True, True, False)),
+                (replace(CLEAN, execution_record=False), OLD, (True, True, False)),
+                (replace(CLEAN, open_obligation=True), OLD, (True, True, False)),
+                (CLEAN, Boundary(True, True, True, 'PENDING'), (True, True, False))):
+            require(stages_for_keys(keys, left, minus, facts, boundary) == expected, "段階ゲート")
+        records.append((revoked, joins, uppers, epoch))
+    require(len(records) == 8 and records[0][0] == frozenset() and records[0][2:] == ((2, 2), 0)
+            and all(item[3] == 1 for item in records[1:])
+            and verify_omission(evidence, entries, reports, scope, 0) == live, "発行時の記録を保持")
+    # キー内で許されるペアだけが真の対応。直積への拡張は安全でも保留を増やす。
+    paired = [(2, 0), (0, 2)]
+    loose = max(a for a, _ in paired) + max(b for _, b in paired)
+    exact = max(a + b for a, b in paired)
+    require(exact == 2 < 3 < loose == 4, "相関の過大近似")
+    require(max(a + b for a, b in paired + [(2, 2)]) == 4, "可能な対応を捨てる危険")
+    require(certificate_verdict(None, 3, CLEAN, OLD) == (NO_CASE,) * 3,
+            "証明済み空性と保留を区別")
+    return len(records), evidence.margin
+
+
 def main():
     margin = KEY_ONE_THRESHOLD - OBSERVED_UPPER
     require(margin == Fraction(19, 200), "解析証拠から共有キーへ渡す余裕が不正")
@@ -368,9 +582,11 @@ def main():
     current_plus, current_minus, expired_plus, expired_minus = check_counterexample()
     check_policy()
     generations, rejected = check_obligation_history()
+    masks, observation_margin = check_generated_handoff()
     margins, signatures, bits = check_lower_bound(profiles)
     cases, empty = exhaust(profiles)
     require((cases, empty) == (92160, 9216), "全列挙件数が不正")
+    print(f"2観測で生成した余裕 {observation_margin}。撤回 {masks} 状態でキー・上限・段階判定が一致。")
     print(f"解析証拠からキー1を除外する保守的な余裕 {margin}")
     print(f"失効前の上限 (B+, B-) = ({current_plus}, {current_minus})")
     print(f"失効後の上限 (B+, B-) = ({expired_plus}, {expired_minus})")
