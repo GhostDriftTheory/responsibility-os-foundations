@@ -174,4 +174,157 @@ def decodeThree (word : Fin 8) : Option TwoHigh :=
 theorem threeBits_suffice (p : TwoHigh) :
     decodeThree (encodeThree p) = some p := by cases p <;> rfl
 
+/-! ## Finite observation choice at a fixed boundary (§4.3) -/
+
+/-- Cost is measured in units specified by the application. Only candidates
+whose certificate actually passes the fixed check participate. Ties use input order. -/
+def cheapestChecked (menu : List α) (accept : α → Bool) (cost : α → Nat) : Option α := do
+  let eligible := menu.filter accept
+  let price ← (eligible.map cost).min?
+  eligible.find? (fun c => decide (cost c = price))
+
+theorem cheapestChecked_spec {menu : List α} {accept : α → Bool} {cost : α → Nat} {a : α}
+    (h : cheapestChecked menu accept cost = some a) :
+    a ∈ menu ∧ accept a ∧ ∀ b ∈ menu, accept b → cost a ≤ cost b := by
+  cases m : ((menu.filter accept).map cost).min? with
+  | none => simp [cheapestChecked, m] at h
+  | some price =>
+    simp only [cheapestChecked, m, Option.bind_some] at h
+    have ha := List.mem_filter.mp (List.mem_of_find?_eq_some h)
+    have hp := List.find?_some (p := fun c => decide (cost c = price)) h
+    simp only [decide_eq_true_eq] at hp
+    refine ⟨ha.1, ha.2, fun b hb hb' => ?_⟩
+    rw [hp]
+    exact (List.min?_eq_some_iff'.mp m).2 _ (List.mem_map.mpr
+      ⟨b, List.mem_filter.mpr ⟨hb, hb'⟩, rfl⟩)
+
+theorem cheapestChecked_none_iff (menu : List α) (accept : α → Bool) (cost : α → Nat) :
+    cheapestChecked menu accept cost = none ↔ ∀ a ∈ menu, ¬ accept a := by
+  cases m : ((menu.filter accept).map cost).min? with
+  | none =>
+    have empty := List.min?_eq_none_iff.mp m
+    exact ⟨fun _ => List.filter_eq_nil_iff.mp (List.map_eq_nil_iff.mp empty),
+      fun _ => by simp [cheapestChecked, m]⟩
+  | some price =>
+    obtain ⟨a, ha, hprice⟩ := List.mem_map.mp (List.min?_eq_some_iff'.mp m).1
+    have hmem := List.mem_filter.mp ha
+    constructor
+    · intro h
+      simp only [cheapestChecked, m, Option.bind_some] at h
+      exact False.elim ((List.find?_eq_none.mp h a ha) (by simp [hprice]))
+    · intro h
+      exact False.elim (h a hmem.1 hmem.2)
+
+/-- Canonical enumeration: each ordered pair of finite history indices occurs
+once. A pair remains when both histories are possible and their answers differ. -/
+private def pairs (n : Nat) : List (Fin n × Fin n) :=
+  (List.ofFn (fun i : Fin n => i)).flatMap fun i =>
+    List.ofFn (fun j : Fin n => (i, j))
+
+private theorem mem_pairs (x y : Fin n) : (x,y) ∈ pairs n := by
+  exact List.mem_flatMap.mpr ⟨x, List.mem_ofFn.mpr ⟨x, rfl⟩,
+    List.mem_ofFn.mpr ⟨y, rfl⟩⟩
+
+def reversalPairs [DecidableEq α] (live : Fin n → Bool) (q : Fin n → α) :=
+  (pairs n).filter fun p => live p.1 && live p.2 && decide (q p.1 ≠ q p.2)
+
+/-- The rank counts distinct ordered pairs, even when many histories have the
+same answer. Distinct histories are indexed by their distinct finite IDs. -/
+theorem reversalPairs_nodup [DecidableEq α] (live : Fin n → Bool) (q : Fin n → α) :
+    (reversalPairs live q).Nodup := by
+  have unique {β : Type} (f : Fin n → β) (inj : ∀ x y, f x = f y → x = y) :
+      (List.ofFn f).Nodup := by
+    apply List.pairwise_iff_getElem.mpr
+    intro i j hi hj hij eq
+    simp only [List.getElem_ofFn] at eq
+    have idx := congrArg Fin.val (inj _ _ eq)
+    exact (Nat.ne_of_lt hij) idx
+  have disjoint : (pairs n).Nodup := by
+    apply List.pairwise_flatMap.mpr
+    refine ⟨fun i _ => unique _ (fun _ _ h => congrArg Prod.snd h), ?_⟩
+    apply (unique (fun i => i) (fun _ _ e => e)).imp
+    intro i j different x hx y hy e
+    obtain ⟨a,rfl⟩ := List.mem_ofFn.mp hx
+    obtain ⟨b,rfl⟩ := List.mem_ofFn.mp hy
+    exact different (congrArg Prod.fst e)
+  exact disjoint.sublist List.filter_sublist
+
+theorem mem_reversalPairs [DecidableEq α] {live : Fin n → Bool} {q : Fin n → α}
+    (x y : Fin n) :
+    (x,y) ∈ reversalPairs live q ↔ live x ∧ live y ∧ q x ≠ q y := by
+  simp [reversalPairs, mem_pairs, and_assoc]
+
+/-- An empty fiber also has zero pairs. Only a witness of inhabitation licenses
+returning an answer. For a reachable fiber this is exactly decoder agreement. -/
+theorem zero_reversals_iff [DecidableEq α] (live : Fin n → Bool) (q : Fin n → α) :
+    (reversalPairs live q).length = 0 ↔ ∀ x y, live x → live y → q x = q y := by
+  rw [List.length_eq_zero_iff, List.eq_nil_iff_forall_not_mem]
+  constructor
+  · intro h x y hx hy
+    apply Classical.byContradiction
+    intro ne
+    exact h (x,y) ((mem_reversalPairs x y).mpr ⟨hx,hy,ne⟩)
+  · intro h ⟨x,y⟩ hm
+    obtain ⟨hx,hy,ne⟩ := (mem_reversalPairs x y).mp hm
+    exact ne (h x y hx hy)
+
+/-- Specialize exactDecoder_iff to reachable finite fibers; none is mandatory
+on an unreachable report even though its reversal rank is also zero. -/
+theorem decoder_iff_zero_reversals {R α : Type} [DecidableEq α] (live : R → Fin n → Bool)
+    (q : Fin n → α) :
+    (∃ decode : Unit → Unit → R → Option α,
+        (∀ c t x r, live r x = true → decode c t r = some (q x)) ∧
+        (∀ c t r, (¬ ∃ x, live r x = true) → decode c t r = none)) ↔
+      ∀ r, (reversalPairs (live r) q).length = 0 := by
+  rw [exactDecoder_iff (fun (_ _ : Unit) (x : Fin n) (r : R) => live r x = true) (fun _ => q)]
+  constructor
+  · intro h r
+    exact (zero_reversals_iff _ _).mpr (fun x y hx hy => h () () x y r hx hy)
+  · intro h _ _ x y r hx hy
+    exact (zero_reversals_iff _ _).mp (h r) x y hx hy
+
+/-- A refinement only keeps survivors. A removed opposing pair supplies the
+strict inequality needed for the termination argument. -/
+theorem reversal_refinement [DecidableEq α] (old new : Fin n → Bool) (q : Fin n → α)
+    (refines : ∀ i, new i → old i) :
+    reversalPairs new q =
+      (reversalPairs old q).filter (fun p => new p.1 && new p.2) := by
+  unfold reversalPairs
+  rw [List.filter_filter]
+  congr 1
+  funext p
+  apply Bool.eq_iff_iff.mpr
+  simp only [Bool.and_eq_true, decide_eq_true_eq]
+  constructor
+  · intro ⟨⟨hx,hy⟩,ne⟩
+    exact ⟨⟨hx,hy⟩,⟨⟨refines _ hx,refines _ hy⟩,ne⟩⟩
+  · exact fun ⟨h,_,ne⟩ => ⟨h,ne⟩
+
+theorem eliminated_pair_lowers_rank [DecidableEq α] {old new : Fin n → Bool}
+    {q : Fin n → α} (refines : ∀ i, new i → old i)
+    (lost : ∃ p ∈ reversalPairs old q, p ∉ reversalPairs new q) :
+    (reversalPairs new q).length < (reversalPairs old q).length := by
+  rw [reversal_refinement old new q refines] at lost ⊢
+  obtain ⟨p, hp, absent⟩ := lost
+  exact List.length_filter_lt_length_iff_exists.mpr
+    ⟨p, hp, fun alive => absent (List.mem_filter.mpr ⟨hp,alive⟩)⟩
+
+/-- Holds for each allowed sequence of reports separately; a policy must ensure
+progress for *every* possible next report while the rank is positive. -/
+theorem stops_within_initial_rank (rank : Nat → Nat)
+    (step : ∀ i, 0 < rank i → rank (i+1) < rank i) :
+    ∃ i ≤ rank 0, rank i = 0 := by
+  suffices bound : ∀ budget t, rank t ≤ budget → ∃ j ≤ budget, rank (t+j) = 0 by
+    simpa using bound (rank 0) 0 (Nat.le_refl _)
+  intro budget
+  induction budget with
+  | zero => intro t h; exact ⟨0, Nat.le_refl _, by simpa using Nat.le_zero.mp h⟩
+  | succ k ih =>
+    intro t h
+    by_cases done : rank t = 0
+    · exact ⟨0, Nat.zero_le _, by simpa using done⟩
+    · have decrease := step t (by omega)
+      obtain ⟨j,hj,stop⟩ := ih (t+1) (by omega)
+      exact ⟨j+1, by omega, by simpa [Nat.add_assoc, Nat.add_comm, Nat.add_left_comm] using stop⟩
+
 end ResponsibilityOS.EvidenceDecoding
