@@ -39,45 +39,45 @@ private theorem edge_bound (a x y : Int) :
       Int.mul_comm, Int.mul_left_comm] at bound ⊢
     omega
 
-private theorem total_zero (is : List ι) : total is (fun _ => 0) = 0 := by
+theorem total_zero (is : List ι) : total is (fun _ => 0) = 0 := by
   induction is with
   | nil => rfl
   | cons i is ih => simp [total, ih]
 
-private theorem total_add (is : List ι) (f g : ι → Int) :
+theorem total_add (is : List ι) (f g : ι → Int) :
     total is (fun i => f i + g i) = total is f + total is g := by
   induction is with
   | nil => rfl
   | cons i is ih => simp only [total, ih]; omega
 
-private theorem total_mul_left (is : List ι) (a : Int) (f : ι → Int) :
+theorem total_mul_left (is : List ι) (a : Int) (f : ι → Int) :
     total is (fun i => a * f i) = a * total is f := by
   induction is with
   | nil => simp [total]
   | cons i is ih => simp [total, ih, Int.mul_add]
 
-private theorem total_mul_right (is : List ι) (a : Int) (f : ι → Int) :
+theorem total_mul_right (is : List ι) (a : Int) (f : ι → Int) :
     total is (fun i => f i * a) = total is f * a := by
   simpa only [Int.mul_comm] using total_mul_left is a f
 
-private theorem total_mono (is : List ι) {f g : ι → Int}
+theorem total_mono (is : List ι) {f g : ι → Int}
     (h : ∀ i ∈ is, f i ≤ g i) : total is f ≤ total is g := by
   induction is with
   | nil => exact Int.le_refl _
   | cons i is ih =>
     exact Int.add_le_add (h i (by simp)) (ih (fun j hj => h j (.tail _ hj)))
 
-private theorem total_congr (is : List ι) {f g : ι → Int}
+theorem total_congr (is : List ι) {f g : ι → Int}
     (h : ∀ i ∈ is, f i = g i) : total is f = total is g :=
   Int.le_antisymm (total_mono is (fun i hi => by rw [h i hi]; exact Int.le_refl _))
     (total_mono is (fun i hi => by rw [h i hi]; exact Int.le_refl _))
 
-private theorem total_nonneg (is : List ι) {f : ι → Int}
+theorem total_nonneg (is : List ι) {f : ι → Int}
     (h : ∀ i ∈ is, 0 ≤ f i) : 0 ≤ total is f := by
   rw [← total_zero is]
   exact total_mono is h
 
-private theorem swap_totals (as : List α) (bs : List β) (f : α → β → Int) :
+theorem swap_totals (as : List α) (bs : List β) (f : α → β → Int) :
     total as (fun a => total bs (f a)) = total bs (fun b => total as (fun a => f a b)) := by
   induction as with
   | nil => simp [total, total_zero]
@@ -152,7 +152,7 @@ private theorem quadratic_pairing (is : List ι) (diagonal : ι → Int)
     intro j _
     simp only [Int.mul_assoc, Int.mul_comm, Int.mul_left_comm]
 
-private theorem total_sub (is : List ι) (f g : ι → Int) :
+theorem total_sub (is : List ι) (f g : ι → Int) :
     total is (fun i => f i - g i) = total is f - total is g := by
   induction is with
   | nil => rfl
