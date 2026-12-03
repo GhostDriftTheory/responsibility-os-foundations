@@ -5,3 +5,4 @@ import ResponsibilityOS.EvidenceDecoding
 import ResponsibilityOS.ObligationLineage
 import ResponsibilityOS.ResponsibilityHandoff
 import ResponsibilityOS.EvidenceToHandoff
+import ResponsibilityOS.ObservationClosure
