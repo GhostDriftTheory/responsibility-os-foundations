@@ -29,3 +29,5 @@ jobs:
         run: python3 verify_beacon_evidence.py
       - name: Run responsibility handoff checks
         run: python3 verify_responsibility_handoff.py
+      - name: Run cross-assurance and withdrawal checks
+        run: python3 verify_cross_assurance.py
