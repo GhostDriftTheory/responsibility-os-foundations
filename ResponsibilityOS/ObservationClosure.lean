@@ -1008,4 +1008,235 @@ theorem common_exact_shell_grid (N den : Nat) (positive : 0 < den) :
   simp only [kernelBox, if_neg (by omega : ¬k<4)]
   rw [Nat.mul_comm (1024*k*k), Nat.div_mul_cancel dvd]
 
+/-! ## Two-run influence bounds
+
+The two runs may start from different states. The forcing discrepancy is indexed
+by time; no independence between input coordinates or between runs is assumed.
+All inequalities are on a common integer grid, so clearing finitely many rational
+state/input denominators loses no precision. In particular the horizon may be 0.
+-/
+
+/-- Public absolute-value facts used by assurance clients. -/
+theorem mag_nonnegative (x : Int) : 0 ≤ mag x := mag_nonneg x
+
+theorem mag_triangle (x y : Int) : mag (x+y) ≤ mag x + mag y := mag_add x y
+
+theorem mag_product (x y : Int) : mag (x*y) = mag x * mag y := mag_mul x y
+
+theorem mag_nonnegative_eq {x : Int} (hx : 0 ≤ x) : mag x = x := mag_of_nonneg hx
+
+theorem mag_bound {x b : Int} (lo : -b ≤ x) (hi : x ≤ b) : mag x ≤ b := mag_le lo hi
+
+theorem mag_difference (x y : Int) : mag (x-y) ≤ mag x + mag y := mag_sub x y
+
+/-- Numerator of an error envelope when each step adds a discrepancy K(t)/D.
+The state-space error at time n is bounded by this numerator divided by D^n. -/
+def perturbationNumerator (D C E : Int) (K : Nat → Int) : Nat → Int
+  | 0 => E
+  | n+1 => C * perturbationNumerator D C E K n + D^n * K n
+
+/-- Same-model input discrepancies have state units, hence K(t)=D·ζ(t). -/
+def pairedNumerator (D C E : Int) (ζ : Nat → Int) : Nat → Int :=
+  perturbationNumerator D C E (fun t => D*ζ t)
+
+theorem pairedNumerator_zero (D C E : Int) (ζ : Nat → Int) :
+    pairedNumerator D C E ζ 0 = E := rfl
+
+theorem pairedNumerator_succ (D C E : Int) (ζ : Nat → Int) (n : Nat) :
+    pairedNumerator D C E ζ (n+1) = C*pairedNumerator D C E ζ n + D^(n+1)*ζ n := by
+  simp only [pairedNumerator, perturbationNumerator, Int.pow_succ, Int.mul_assoc]
+
+/-- General two-run bound for a common, possibly time-varying, linear operator.
+Rows, inputs and starting states are primitive assumptions. A final influence
+bound is derived, never supplied as an assumption. -/
+theorem paired_trajectory_bound (is : List ι) (T : Nat → ι → ι → Int)
+    (x z u v : Nat → ι → Int) (D C E : Int) (ζ : Nat → Int) (n : Nat)
+    (hd : 0 < D)
+    (rows : ∀ t, t < n → ∀ i ∈ is, mass is (T t i) ≤ C)
+    (initial : ∀ i ∈ is, mag (x 0 i-z 0 i) ≤ E)
+    (input : ∀ t, t < n → ∀ i ∈ is, mag (u t i-v t i) ≤ ζ t)
+    (leftStep : ∀ t, t < n → ∀ i ∈ is,
+      D*x (t+1) i = dot is (T t i) (x t) + D*u t i)
+    (rightStep : ∀ t, t < n → ∀ i ∈ is,
+      D*z (t+1) i = dot is (T t i) (z t) + D*v t i) :
+    ∀ i ∈ is, D^n*mag (x n i-z n i) ≤ pairedNumerator D C E ζ n := by
+  induction n with
+  | zero => intro i hi; simpa [pairedNumerator, perturbationNumerator] using initial i hi
+  | succ n ih =>
+    intro i hi
+    have prev := ih (fun t ht => rows t (by omega)) (fun t ht => input t (by omega))
+      (fun t ht => leftStep t (by omega)) (fun t ht => rightStep t (by omega))
+    let B := pairedNumerator D C E ζ n
+    let a := dot is (T n i) (fun j => x n j-z n j)
+    have hstep : D*(x (n+1) i-z (n+1) i) = a+D*(u n i-v n i) := by
+      dsimp [a]
+      rw [Int.mul_sub, leftStep n (by omega) i hi,
+        rightStep n (by omega) i hi, dot_sub_right, Int.mul_sub]
+      omega
+    have h := mag_add a (D*(u n i-v n i))
+    rw [← hstep, mag_mul, mag_mul, mag_of_nonneg (Int.le_of_lt hd)] at h
+    have scaled := Int.mul_le_mul_of_nonneg_left
+      (Int.le_trans h (Int.add_le_add (Int.le_refl _)
+        (Int.mul_le_mul_of_nonneg_left (input n (by omega) i hi) (Int.le_of_lt hd))))
+      (Int.pow_nonneg (m := n) (Int.le_of_lt hd))
+    have sa := scaled_dot is (T n i) (fun j => x n j-z n j) (D^n) B
+      (Int.pow_nonneg (Int.le_of_lt hd)) prev
+    have bpos : 0 ≤ B := Int.le_trans
+      (Int.mul_nonneg (Int.pow_nonneg (Int.le_of_lt hd)) (mag_nonneg _)) (prev i hi)
+    have ca := Int.le_trans sa (Int.mul_le_mul_of_nonneg_right (rows n (by omega) i hi) bpos)
+    change D^n*mag a ≤ C*B at ca
+    rw [Int.mul_add, ← Int.mul_assoc, ← Int.pow_succ] at scaled
+    apply Int.le_trans scaled
+    rw [pairedNumerator_succ]
+    exact Int.add_le_add ca (by simp only [Int.pow_succ, Int.mul_assoc]; exact Int.le_refl _)
+
+/-- Different-model two-run bound. The discrepancy between operators is retained
+explicitly as δ(t)·X(t), in addition to D·ζ(t). Neither contraction of the true
+operator nor a small model mismatch is silently assumed. -/
+theorem model_paired_bound (is : List ι) (T S : Nat → ι → ι → Int)
+    (x z u v : Nat → ι → Int) (D C E : Int) (X δ ζ : Nat → Int) (n : Nat)
+    (hd : 0 < D)
+    (rows : ∀ t, t < n → ∀ i ∈ is, mass is (S t i) ≤ C)
+    (initial : ∀ i ∈ is, mag (x 0 i-z 0 i) ≤ E)
+    (state : ∀ t, t < n → ∀ i ∈ is, mag (x t i) ≤ X t)
+    (difference : ∀ t, t < n → ∀ i ∈ is,
+      mass is (fun j => T t i j-S t i j) ≤ δ t)
+    (input : ∀ t, t < n → ∀ i ∈ is, mag (u t i-v t i) ≤ ζ t)
+    (leftStep : ∀ t, t < n → ∀ i ∈ is,
+      D*x (t+1) i = dot is (T t i) (x t) + D*u t i)
+    (rightStep : ∀ t, t < n → ∀ i ∈ is,
+      D*z (t+1) i = dot is (S t i) (z t) + D*v t i) :
+    ∀ i ∈ is, D^n*mag (x n i-z n i) ≤
+      perturbationNumerator D C E (fun t => δ t*X t+D*ζ t) n := by
+  induction n with
+  | zero => intro i hi; simpa [perturbationNumerator] using initial i hi
+  | succ n ih =>
+    intro i hi
+    have prev := ih (fun t ht => rows t (by omega)) (fun t ht => state t (by omega))
+      (fun t ht => difference t (by omega)) (fun t ht => input t (by omega))
+      (fun t ht => leftStep t (by omega)) (fun t ht => rightStep t (by omega))
+    let B := perturbationNumerator D C E (fun t => δ t*X t+D*ζ t) n
+    let a := dot is (S n i) (fun j => x n j-z n j)
+    let m := dot is (fun j => T n i j-S n i j) (x n)
+    have hstep : D*(x (n+1) i-z (n+1) i) = a+m+D*(u n i-v n i) := by
+      dsimp [a,m]
+      rw [Int.mul_sub, leftStep n (by omega) i hi,
+        rightStep n (by omega) i hi, dot_sub_right, dot_sub, Int.mul_sub]
+      omega
+    have h := mag_add (a+m) (D*(u n i-v n i))
+    rw [← hstep, mag_mul, mag_mul, mag_of_nonneg (Int.le_of_lt hd)] at h
+    have xpos : 0 ≤ X n := Int.le_trans (mag_nonneg _) (state n (by omega) i hi)
+    have dm := Int.le_trans (bounded_dot is _ _ (X n) (state n (by omega)))
+      (Int.mul_le_mul_of_nonneg_right (difference n (by omega) i hi) xpos)
+    have sum := Int.add_le_add (Int.le_trans (mag_add a m)
+      (Int.add_le_add (Int.le_refl _) dm))
+      (Int.mul_le_mul_of_nonneg_left (input n (by omega) i hi) (Int.le_of_lt hd))
+    have scaled := Int.mul_le_mul_of_nonneg_left (Int.le_trans h sum)
+      (Int.pow_nonneg (m := n) (Int.le_of_lt hd))
+    have sa := scaled_dot is (S n i) (fun j => x n j-z n j) (D^n) B
+      (Int.pow_nonneg (Int.le_of_lt hd)) prev
+    have bpos : 0 ≤ B := Int.le_trans
+      (Int.mul_nonneg (Int.pow_nonneg (Int.le_of_lt hd)) (mag_nonneg _)) (prev i hi)
+    have ca := Int.le_trans sa (Int.mul_le_mul_of_nonneg_right (rows n (by omega) i hi) bpos)
+    change D^n*mag a ≤ C*B at ca
+    rw [Int.add_assoc, Int.mul_add, ← Int.mul_assoc, ← Int.pow_succ] at scaled
+    exact Int.le_trans scaled (Int.add_le_add ca (Int.le_refl _))
+
+/-- Beacon specialization for two interventions on the same true plant. The
+contraction constant is derived from the primitive kernel intervals. -/
+theorem beacon_paired_bound (N s n : Nat) (hs : 0 < s) (M : Nat → Nat → Int)
+    (x z u v : Nat → Nat → Int) (E : Int) (ζ : Nat → Int)
+    (boxes : ∀ i ∈ List.range N, ∀ k ∈ List.range N, inBox s M i k)
+    (initial : ∀ i ∈ List.range N, mag (x 0 i-z 0 i) ≤ E)
+    (input : ∀ t, t < n → ∀ i ∈ List.range N, mag (u t i-v t i) ≤ ζ t)
+    (leftStep : ∀ t, t < n → ∀ i ∈ List.range N,
+      diag s*x (t+1) i = dot (List.range N) (op (diag s) M i) (x t) + diag s*u t i)
+    (rightStep : ∀ t, t < n → ∀ i ∈ List.range N,
+      diag s*z (t+1) i = dot (List.range N) (op (diag s) M i) (z t) + diag s*v t i) :
+    ∀ i ∈ List.range N, (diag s)^n*mag (x n i-z n i) ≤
+      pairedNumerator (diag s) (6304775962688*(s:Int)) E ζ n := by
+  exact paired_trajectory_bound (List.range N) (fun _ => op (diag s) M)
+    x z u v (diag s) _ E ζ n (by rw [diag_value]; omega)
+    (fun _ _ i hi => (beacon_contraction (List.mem_range.mp hi) s 0 hs M (boxes i hi)).1)
+    initial input leftStep rightStep
+
+/-- Different-model Beacon specialization with arbitrary initial discrepancy
+and time-dependent input discrepancy. The true-state bound is propagated by
+`state_invariant`; it is not an assumption about all future states. -/
+theorem beacon_model_paired_bound (N s R n : Nat) (hs : 0 < s)
+    (M : Nat → Nat → Int) (x z u v : Nat → Nat → Int)
+    (E X U : Int) (ζ : Nat → Int) (hX : 0 ≤ X)
+    (boxes : ∀ i ∈ List.range N, ∀ k ∈ List.range N, inBox s M i k)
+    (prior : ∀ i ∈ List.range N, mag (x 0 i) ≤ X)
+    (initial : ∀ i ∈ List.range N, mag (x 0 i-z 0 i) ≤ E)
+    (forcing : ∀ t, t < n → ∀ i ∈ List.range N, mag (u t i) ≤ U)
+    (budget : (6304775962688*(s:Int))*X+diag s*U ≤ diag s*X)
+    (input : ∀ t, t < n → ∀ i ∈ List.range N, mag (u t i-v t i) ≤ ζ t)
+    (leftStep : ∀ t, t < n → ∀ i ∈ List.range N,
+      diag s*x (t+1) i = dot (List.range N) (op (diag s) M i) (x t) + diag s*u t i)
+    (rightStep : ∀ t, t < n → ∀ i ∈ List.range N,
+      diag s*z (t+1) i = dot (List.range N) (op (diag s) (nominal s R) i) (z t) + diag s*v t i) :
+    ∀ i ∈ List.range N, (diag s)^n*mag (x n i-z n i) ≤
+      perturbationNumerator (diag s) (6304775962688*(s:Int)) E
+        (fun t => uniformDelta s R*X+diag s*ζ t) n := by
+  let js := List.range N
+  have hd : 0 < diag s := by rw [diag_value]; omega
+  have contraction (i : Nat) (hi : i ∈ js) :=
+    beacon_contraction (List.mem_range.mp hi) s R hs M (boxes i hi)
+  have bounded (t : Nat) (ht : t < n) := state_invariant js (op (diag s) M) x u
+    (diag s) _ X U t hd hX (fun i hi => (contraction i hi).1) prior
+    (fun t h => forcing t (by omega)) budget (fun t h => leftStep t (by omega))
+  apply model_paired_bound js (fun _ => op (diag s) M)
+    (fun _ => op (diag s) (nominal s R)) x z u v (diag s) _ E
+    (fun _ => X) (fun _ => uniformDelta s R) ζ n hd
+    (fun _ _ i hi => (contraction i hi).2.1) initial bounded
+  · intro _ _ i hi
+    have eq : (fun j => op (diag s) M i j-op (diag s) (nominal s R) i j) =
+        (fun j => nominal s R i j-M i j) := by
+      funext j
+      dsimp [op]
+      omega
+    rw [eq]
+    exact Int.le_trans (box_delta_bound js s R i M (boxes i hi))
+      (beacon_delta (List.mem_range.mp hi) s R)
+  · exact input
+  · exact leftStep
+  · exact rightStep
+
+/-- Constant-input envelopes have the same geometric expression as the older
+zero-start trajectory estimate, but retain arbitrary initial discrepancies. -/
+theorem pairedNumerator_constant (D C E ζ : Int) (n : Nat) :
+    pairedNumerator D C E (fun _ => ζ) n = C^n*E+geometric D C n*(D*ζ) := by
+  induction n with
+  | zero => simp [pairedNumerator, perturbationNumerator, geometric]
+  | succ n ih =>
+    rw [pairedNumerator_succ, ih, geometric_reverse, Int.pow_succ]
+    simp only [Int.pow_succ, Int.mul_add, Int.add_mul, Int.mul_assoc, Int.mul_comm,
+      Int.mul_left_comm, Int.add_assoc]
+
+/-- Simultaneous omissions must consume their summed forcing budget. This
+identity provides a compositional upper bound even when the omitted mechanisms
+are correlated; it does not assert that the independent maxima are attainable. -/
+theorem pairedNumerator_add (D C E F : Int) (ζ ξ : Nat → Int) (n : Nat) :
+    pairedNumerator D C (E+F) (fun t => ζ t+ξ t) n =
+      pairedNumerator D C E ζ n+pairedNumerator D C F ξ n := by
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+    simp only [pairedNumerator_succ, ih, Int.mul_add]
+    omega
+
+/-- A larger admissible forcing budget cannot make this envelope smaller. -/
+theorem pairedNumerator_mono (D C E F : Int) (ζ ξ : Nat → Int) (n : Nat)
+    (hd : 0 ≤ D) (hc : 0 ≤ C) (he : E ≤ F)
+    (hz : ∀ t, t < n → ζ t ≤ ξ t) :
+    pairedNumerator D C E ζ n ≤ pairedNumerator D C F ξ n := by
+  induction n with
+  | zero => exact he
+  | succ n ih =>
+    rw [pairedNumerator_succ, pairedNumerator_succ]
+    exact Int.add_le_add (Int.mul_le_mul_of_nonneg_left
+      (ih (fun t ht => hz t (by omega))) hc)
+      (Int.mul_le_mul_of_nonneg_left (hz n (by omega)) (Int.pow_nonneg hd))
+
 end ResponsibilityOS.ObservationClosure
