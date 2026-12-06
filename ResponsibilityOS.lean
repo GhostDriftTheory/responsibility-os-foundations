@@ -6,3 +6,4 @@ import ResponsibilityOS.ObligationLineage
 import ResponsibilityOS.ResponsibilityHandoff
 import ResponsibilityOS.EvidenceToHandoff
 import ResponsibilityOS.ObservationClosure
+import ResponsibilityOS.CrossAssurance
