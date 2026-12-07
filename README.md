@@ -16,6 +16,8 @@ So the question this work takes seriously is:
 
 The interesting part is not that a finite certificate exists, but *how you generate the finite evidence a given assurance goal actually needs*, and *what you are allowed to decide with it afterwards*.
 
+This also concerns **legitimate freedom of action**: a system should retain the choices justified by its evidence, distinguish a proved violation of a declared criterion from an unresolved case, and keep the human decision maker's underlying purpose separate from the changing model and rule. An unresolved case calls for the specified review; a numerical pass alone does not grant execution authority.
+
 ## The answer this work constructs
 
 Beacon × finite closure answers the question as a single chain. This repository builds a concrete finite model of that chain and verifies it two ways — reproducible rational-arithmetic checks (Python) and machine-checked theorems (Lean 4). The chain:
@@ -139,14 +141,63 @@ The Lean certificate receiver recognizes a fixed model/rule schema: two coordina
 
 The three-domain example shows reusable mathematical work and fewer conditional review duties in the specified model. The Python incremental checker deliberately performs full recomputation as its comparison oracle, so its reuse labels are not a runtime-savings measurement. It does not establish a universal economic advantage; obtaining, authenticating, storing, and revalidating the shared evidence also has a cost. ADIC and VPI remain application connections, not additional Lean package dependencies.
 
+## Assurance as evidence grows and changes
+
+[`AssuranceEvolution.lean`](ResponsibilityOS/AssuranceEvolution.lean) extends the chain above without changing the existing nine proof modules. Its question is how accumulated evidence can justify previously unseen actions, retain valid knowledge through change, and preserve domain-local guarantees and responsibility. The new receiver supplements the existing fixed-schema `CrossAssurance` receiver; it does not relax that receiver's supported-model checks.
+
+| Package | Established construction | Principal results in `AssuranceEvolution` |
+|---|---|---|
+| P1 — judgment and experience | An interval supports both acceptance and refutation of the declared numerical criterion. Valid additional evidence tightens the envelope, so both justified sets grow. Empty, inconsistent and stale inputs are distinct from numerical uncertainty. | `checkedReview_sound`, `checkedEnvelope`, `envelope_two_sided_growth` |
+| P2 — generalization | Certified signed response increments generate directed influence bounds. Finite observations give lower and upper envelopes; both endpoints are feasible in the declared directional-function relaxation. | `signed_responses_influenced`, `envelope_sound`, `envelope_extremal`, `BeaconCase.observed_terminal` |
+| P3 — change | A threshold change reuses numerical evidence under a new rule binding. A derived model-change budget widens the interval before a new verdict is issued. | `widen_sound`, `BeaconCase.model_change_score_bound`, `Integration.certified_physical_interval_sound`, `Integration.Fixture.changed_model_receipt` |
+| P4 — sufficient information | A deterministic support-aware reduction preserves the exact optional bounds under every withdrawal. Summary sufficiency is relative to the permitted queries; bounded omitted effects permit a finite feature table. | `prune_preserves_bound`, `query_complete_summary`, `feature_residual_sound`, `all_bit_queries_require_injection` |
+| P5 — independent guarantees | Separate physical, scalar AI and discrete command models share a receiver contract. Reusing a verified local value on an unchanged complete dependency view equals recomputation. Shared dependencies still propagate failure. | `Integration.reused_verified_equals_full`, `Integration.refresh_equals_full`, `Integration.received_closure_sound` |
+| P6 — evidence to responsibility | Primitive Beacon observations and dynamics supply the same learned interval that is issued and received; old and newly generated duties retain endpoints through every authorized finite continuation. | `Integration.observed_received_end_to_end`, `Integration.received_history_preserves_sources` |
+
+All values use declared integer or rational scales. The envelopes are
+
+$$
+L(x)=\max_i\{l_i-d(x,x_i)\},\qquad
+U(x)=\min_i\{u_i+d(x_i,x)\}.
+$$
+
+Here the directed distance and the observation intervals must be certified, and the observations must be nonempty and jointly consistent. `U ≤ threshold` certifies the numerical criterion; `threshold < L` refutes it; the remaining ordered intervals are unresolved. Tightness is relative to functions satisfying these observations and influence bounds. It is not an optimality theorem for every physical model or an assertion that all unmeasured actions can eventually be classified.
+
+### A small public-kernel example
+
+The normalized operator
+
+$$
+T=\begin{pmatrix}1/8&-1/9600\\-1/9600&1/8\end{pmatrix}
+$$
+
+comes from a matrix inside the public Beacon boxes. With zero initial state and inputs `(c,0)` then `(0,5)`, for `c = 0,…,10` its terminal maximum magnitude is `5 − c/9600`. On scale 9600, the score is `48000 − c`, the threshold is `47996`, and `d(x,y)=max(x−y,0)` is a valid directed bound. The initial zero state can itself be derived by the existing `beacon_static` theorem from exact zero observations and the stated one-grid-unit prior; it is not an assumed final safety score.
+
+| Certified sample actions | Accept | Refute criterion | Unresolved |
+|---|---:|---:|---:|
+| `0` | 0 | 4 | 7 |
+| `0, 10` | 7 | 4 | 0 |
+
+On the **nine unobserved actions** `1,…,9`, the second row gives six accepted and three refuted cases. An independent shortest-path difference-constraint implementation produces the same bounds. Contractivity alone would not justify a monotonic-increasing risk assumption: that mistake would wrongly exclude all seven valid actions in this example.
+
+The fully specified primitive model also permits direct evaluation of every action. The learning comparison therefore concerns the explicitly limited observation-and-influence contract; it is not a proof that two samples are necessary when the complete model is available.
+
+The same sources carry their withdrawal supports into the compression and receiver checks. A midpoint sample supported by both endpoint sources is redundant; deleting its lower and upper index terms leaves four terms instead of six and preserves the bounds in all four withdrawal states, including the empty state. A different public-box example proves why a shared temporal response cannot be retained after its equality premise is withdrawn.
+
+`Integration.Compressed.issueCompressed` uses that reduced index to construct the actual packet. Its packet and receipt equal the full version, including the changed-model interval widening. A concrete model and input change has a proved budget of `106/9600`; the old threshold becomes unresolved, and a fresh, explicitly changed threshold can pass. An already enrolled review duty still requires authorized resolution.
+
+The heterogeneous receiver handles three specified properties: this physical score, an AI influence bound from two executions of a scalar half-decay system, and the absence of an executed erase command under a certified finite sandbox. These are different state spaces and proof obligations. They are not general guarantees about all AI behavior or all cyber attacks. The composed result still requires every mandatory domain, actual current credentials, no unresolved declared duty, and a successful required resource check.
+
 ## Why this matters
 
-The construction is aimed at four practical properties. These are the value the structure is **designed to enable**, stated as motivation — not as proven empirical or economic results (see *What is — and is not — claimed*):
+The intended value has four related dimensions. Each has a mathematical condition and a practical limit:
 
-- **Verification economy** — deriving the evidence actually required by an assurance goal is designed to reduce unnecessary observation and verification, while enabling the reuse of valid evidence across stages and compatible rule changes without lowering the assurance level.
-- **Adaptability** — the same evidence answers different threshold rules and survives rule changes, with an explicit *hold* when the interval is no longer sharp enough.
-- **Cross-assurance applicability** — the same residual and finite computation can support different kinds of mathematical claims, including state safety and paired-execution influence. This is distinct from simply applying one criterion in several industries.
-- **Interoperability** — the succession machinery is built to carry assurance evidence across organizational boundaries and generations, re-checking what must be re-checked instead of discarding it.
+- **Resilience to change:** preserve the underlying judgment origin while re-evaluating rules, models and evidence. A stable purpose does not authorize reuse of stale certificates; model changes require a certified correspondence and change bound.
+- **Human comprehensibility:** present a common judgment, its reasons and remaining duties, with references to the underlying witnesses and responsible scope. The query-sufficiency results explain which distinctions must survive simplification. Human understanding and review time have not been measured.
+- **Applicability across domains:** use a common evidence-to-judgment-to-duty contract while each domain supplies its own mathematical model and proof. A finite cyber command model is not generated by the numerical Beacon kernel.
+- **Independence of guarantees:** an unrelated local change leaves a guarantee's complete relevant view unchanged. A real shared dependency can affect several guarantees, and a composed operation can be blocked even when other individual guarantees remain valid.
+
+Within fixed semantics, experience can enlarge both justified acceptance and justified refutation, retaining more legitimately available choices. Bounded residual effects can keep the decision representation small while the underlying situation grows. Neither result implies constant total work or preservation of arbitrary future queries. Potential economic benefits concern observation, review and change management; this release measures finite decisions and index sizes, not acquisition costs, human effort or total economic superiority. Adaptability, interoperability and evidence reuse remain parts of this objective.
 
 ## Contents
 
@@ -156,10 +207,12 @@ The construction is aimed at four practical properties. These are the value the 
 | `verify_beacon_evidence.py` | Reproduces the §3 construction: rational evidence from the Beacon kernel, identification margin, threshold decisions, and the eight-state responsibility refinement. |
 | `verify_responsibility_handoff.py` | Reproduces the §5 comparison: same-evidence / different-verdict counterexamples, the succession condition, equivalence to shared-key max-plus (92,160 cases, 0 mismatch), and the obligation-history check. |
 | `verify_cross_assurance.py` | Checks the two-step three-domain example, correlated-input withdrawal, certificate replay and negative cases, and current-duty handling with exact rational arithmetic. |
+| `verify_assurance_evolution.py` | F01–F10: independent exact oracles, a strong same-information baseline, learning, withdrawal, compression, changes, heterogeneous reception, lineage and the `--audit-lean` mode. |
 | `ResponsibilityOS/CrossAssurance.lean` | Three-domain guarantees and the connection between current evidence, conditional review duties, and responsibility succession. |
+| `ResponsibilityOS/AssuranceEvolution.lean` | Directed generalization, evidence evolution, support-aware compression, domain-local reception and the concrete Beacon-to-lineage connection. |
 | `ResponsibilityOS.lean`, `ResponsibilityOS/` | The Lean 4 proofs. The root module imports the whole library. |
 | `lean-toolchain`, `lakefile.toml`, `lake-manifest.json` | Pinned Lean 4.19.0 project; all proof dependencies ship with the Lean distribution. |
-| `.github/workflows/verify.yml` | CI: builds the Lean project and runs all three Python scripts on every push / pull request. |
+| `.github/workflows/verify.yml` | CI: builds the Lean project, runs all four Python scripts and audits the listed assurance-evolution proof dependencies on every push / pull request. |
 
 In the report, the circled labels ③ and ④ correspond to `verify_beacon_evidence.py` and `verify_responsibility_handoff.py`.
 
@@ -171,30 +224,39 @@ In the report, the circled labels ③ and ④ correspond to `verify_beacon_evide
 python3 verify_beacon_evidence.py
 python3 verify_responsibility_handoff.py
 python3 verify_cross_assurance.py
+python3 verify_assurance_evolution.py
 ```
 
-The scripts reuse the existing Beacon and handoff definitions. Run all three **from the repository root**.
+The scripts reuse the existing Beacon and handoff definitions. Run all four **from the repository root**. F01–F10 are small reproducible regressions; they do not reproduce every larger exploratory study discussed elsewhere.
 
 **Lean** (Lean 4.19.0, pinned via `lean-toolchain`, no external packages):
 
 ```sh
-lake build
+lake build --wfail
+lake env lean -DwarningAsError=true ResponsibilityOS/AssuranceEvolution.lean
+python3 verify_assurance_evolution.py --audit-lean
 ```
 
-CI runs `lake build` with warnings treated as errors, plus all three Python scripts, on every push and pull request.
+CI builds with warnings treated as errors, runs the four Python checks, and executes the axiom audit. The audit creates a temporary input, checks every explicitly listed declaration, and fails on a missing declaration, an empty audit list, a failed compiler, or any transitive axiom outside `propext`, `Classical.choice` and `Quot.sound`. Its scope is the maintained declaration list in the verifier, not a claim to have audited every declaration in the Lean distribution. Local validation of these files is separate from a future GitHub Actions run after they are committed.
 
 ## What is — and is not — claimed
 
 **Claimed.** A specific finite-model construction of the chain above, verified two ways: reproducible rational-arithmetic checks, and machine-checked Lean theorems with no `sorry`, no `axiom`, and no `native_decide`.
 
 **Scope and inputs.**
+
 - The **continuous-kernel integral enclosures are inputs** (computed by validated rational numerics in Python). Lean checks everything downstream of them, not the integral itself.
 - The dynamics formalized in Lean are **discrete-time** (contraction, state invariance, finite-horizon trajectory error) built from the same Beacon matrix. The continuous-time dissipation argument stays in the report's prose and is **not** part of the Lean.
 - **General vs. limited-model scope.** The static margin and energy bound, the discrete-time contraction / state-invariance / finite-horizon trajectory-error bounds, the tail estimate, and the handoff reconstruction equivalence are **general theorems** — arbitrary finite dimension / horizon, within their stated hypotheses (`uniform_row_margin`, `uniform_pulse_energy`, `state_invariant`, `trajectory_error_bound`, `paired_trajectory_bound`, `model_paired_bound`, `one_sided_tail`, `handoff_exact`, `staged_verdict_exact`). The **exact** observation minimality (`minimum_two`) and the full eight-withdrawal-state results (`high_iff_withdrawn`, `reachable_reviews`) are proved in **small finite models with explicit independence assumptions**.
+- The new directional-envelope and support-preserving pruning results quantify over arbitrary finite observation lists under their assumptions. The new receiver recognizes explicitly implemented local models; an unsupported model name is not a proof adapter. The origin's purpose, truthful observations, complete dependencies, current registry status, and authority records still require external justification.
+- A lower bound above a threshold refutes the **declared score criterion**. If that score is a scenario maximum, this does not say that every scenario fails. One possible bad world prevents a universal guarantee; it is not an observed incident. `required` names a numerical review obligation, not a universal execution prohibition. `hold`, rejected evidence and completed responsibility are separate states.
 
 **Not established.**
+
 - *Reconstructibility, stated precisely:* the **verdict computation of the §5 handoff finite model** is reproducible by shared-key max-plus / semiring calculus given the same keyed information (`handoff_exact`, `staged_verdict_exact`, confirmed across 92,160 cases). This concerns the handoff verdict **only** — not evidence generation, not the dynamic bounds, not the construction as a whole. The contribution is *which relations must be preserved and the cost of discarding them*, not a new computational capability.
 - The two-step cross-assurance instance is a bounded mathematical model. Its state and intervention-influence bounds do not establish general AI reliability, cryptographic authenticity, complete attack coverage, or validity of the model for a physical installation.
+- A fixed judgment origin does not prove an unchanging numerical threshold or representation, independence from shared inputs, constant total complexity, or an end to every trade-off. Finite feature compression preserves only the specified query distinctions and certified residual budget; audit originals and future-relevant provenance remain necessary.
+- The shortest-path baseline is exactly equivalent on the new same-information fixtures. Adaptive shielding, safe exploration, mixed-monotone abstraction and assumption-based support management provide substantial related work; see report §6.3. These regressions do not demonstrate a unique computational capability or measure human comprehensibility or overall lifecycle cost.
 - The novelty of a general mathematical principle, historical priority, and a general cost advantage over existing approaches have not been established by this study.
 - Patent novelty and inventive step are not assessed by this report. The reconstructibility of a verdict does not, by itself, establish that the overall technical construction was obvious over the prior art.
 - The foundational Beacon preprints are author-published and not peer-reviewed; §3.1 of the report corrects an error in one of them.
