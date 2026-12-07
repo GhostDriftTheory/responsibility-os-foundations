@@ -31,3 +31,7 @@ jobs:
         run: python3 verify_responsibility_handoff.py
       - name: Run cross-assurance and withdrawal checks
         run: python3 verify_cross_assurance.py
+      - name: Run assurance evolution and counterexample checks
+        run: python3 verify_assurance_evolution.py
+      - name: Audit assurance evolution proof dependencies
+        run: python3 verify_assurance_evolution.py --audit-lean
