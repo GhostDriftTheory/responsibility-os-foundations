@@ -1,0 +1,1550 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Responsibility OS — AIの安全運用に、最後まで責任を持てる数学。</title>
+  <meta name="description" content="有限の観測から保証を生成し、環境や組織が変わっても判断根拠と責任を引き継ぐ数理基盤。Lean 4形式証明・Python厳密計算を公開。" />
+  <style>
+    :root {
+      --bg: #ffffff;
+      --bg-alt: #f8fafc;
+      --bg-subtle: #f1f5f9;
+      --bg-navy: #0a192f;
+      --ink: #0f172a;
+      --ink-secondary: #334155;
+      --ink-muted: #64748b;
+      --navy: #0f2c59;
+      --navy-light: #1e3a8a;
+      --teal: #0f766e;
+      --teal-bg: #f0fdfa;
+      --teal-border: #99f6e4;
+      --crimson: #991b1b;
+      --crimson-bg: #fef2f2;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.05);
+      --shadow-md: 0 4px 12px rgba(15, 23, 42, 0.06);
+      --radius: 6px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Noto Sans JP", "Yu Gothic", sans-serif;
+      background-color: var(--bg);
+      color: var(--ink);
+      line-height: 1.75;
+      font-size: 16px;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Top Navigation Bar */
+    .top-bar {
+      background-color: var(--bg-navy);
+      color: #ffffff;
+      font-size: 0.75rem;
+      letter-spacing: 0.08em;
+      padding: 0.7rem 1.5rem;
+      border-bottom: 3px solid var(--teal);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    .top-bar-inner {
+      max-width: 1060px;
+      margin: 0 auto;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+    }
+
+    .brand-title {
+      font-weight: 700;
+      text-transform: uppercase;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .nav-links {
+      display: flex;
+      gap: 1.25rem;
+      flex-wrap: wrap;
+    }
+
+    .nav-links a {
+      color: #cbd5e1;
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 0.78rem;
+      transition: color 0.15s ease;
+    }
+
+    .nav-links a:hover {
+      color: #5eead4;
+    }
+
+    .container {
+      max-width: 1060px;
+      margin: 0 auto;
+    }
+
+    /* 01. Executive Hero */
+    header {
+      background: linear-gradient(180deg, #f8fafc 0%, #ffffff 100%);
+      border-bottom: 1px solid var(--border);
+      padding: 3.5rem 1.5rem 3rem;
+    }
+
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 2.5rem;
+      align-items: center;
+    }
+
+    @media (max-width: 860px) {
+      .hero-grid {
+        grid-template-columns: 1fr;
+        gap: 2rem;
+      }
+    }
+
+    .kicker {
+      font-size: 0.78rem;
+      font-weight: 800;
+      letter-spacing: 0.14em;
+      color: var(--teal);
+      text-transform: uppercase;
+      margin-bottom: 0.75rem;
+      display: inline-block;
+      background: var(--teal-bg);
+      padding: 0.25rem 0.65rem;
+      border-radius: 3px;
+      border: 1px solid var(--teal-border);
+    }
+
+    h1 {
+      font-family: "Hiragino Mincho ProN", "Yu Mincho", Georgia, serif;
+      font-size: clamp(2rem, 4.2vw, 2.85rem);
+      font-weight: 700;
+      line-height: 1.25;
+      color: var(--navy);
+      margin-bottom: 1.1rem;
+      letter-spacing: -0.01em;
+      word-break: keep-all;
+      overflow-wrap: break-word;
+    }
+
+    .hero-sub {
+      font-size: 1.02rem;
+      color: var(--ink-secondary);
+      margin-bottom: 1.65rem;
+      line-height: 1.75;
+    }
+
+    .hero-sub strong {
+      color: var(--navy);
+      font-weight: 700;
+    }
+
+    .lean-badge-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.6rem;
+      align-items: center;
+    }
+
+    .lean-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--navy);
+      background: #ffffff;
+      border: 1px solid var(--border-strong);
+      padding: 0.4rem 0.9rem;
+      border-radius: 999px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .lean-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background-color: var(--teal);
+    }
+
+    /* Hero Right Visual Card */
+    .hero-diagram-card {
+      background: #ffffff;
+      border: 1px solid var(--border-strong);
+      border-top: 4px solid var(--navy);
+      border-radius: var(--radius);
+      padding: 1.35rem;
+      box-shadow: var(--shadow-md);
+    }
+
+    .hero-diagram-title {
+      font-size: 0.78rem;
+      font-weight: 800;
+      color: var(--navy);
+      letter-spacing: 0.05em;
+      margin-bottom: 0.75rem;
+      text-transform: uppercase;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 0.5rem;
+    }
+
+    /* Contrast Strip */
+    .contrast-strip {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 1.25rem;
+      margin-top: 2.25rem;
+    }
+
+    @media (max-width: 680px) {
+      .contrast-strip {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .contrast-card {
+      background: #ffffff;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius);
+      padding: 1.25rem 1.4rem;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .contrast-card.problem {
+      border-left: 4px solid var(--crimson);
+    }
+
+    .contrast-card.solution {
+      border-left: 4px solid var(--teal);
+    }
+
+    .contrast-card-head {
+      font-size: 0.82rem;
+      font-weight: 800;
+      margin-bottom: 0.65rem;
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+    }
+
+    .contrast-card.problem .contrast-card-head {
+      color: var(--crimson);
+    }
+
+    .contrast-card.solution .contrast-card-head {
+      color: var(--teal);
+    }
+
+    .tag-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+
+    .tag-item {
+      font-size: 0.85rem;
+      font-weight: 700;
+      padding: 0.3rem 0.75rem;
+      border-radius: 4px;
+    }
+
+    .contrast-card.problem .tag-item {
+      background: var(--crimson-bg);
+      color: var(--crimson);
+    }
+
+    .contrast-card.solution .tag-item {
+      background: var(--teal-bg);
+      color: var(--teal);
+    }
+
+    /* Main Sections */
+    main {
+      padding: 3.5rem 1.5rem 4rem;
+    }
+
+    section {
+      margin-bottom: 4.5rem;
+    }
+
+    .section-header {
+      margin-bottom: 1.75rem;
+    }
+
+    .section-eyebrow {
+      font-size: 0.76rem;
+      font-weight: 800;
+      letter-spacing: 0.12em;
+      color: var(--teal);
+      text-transform: uppercase;
+      display: block;
+      margin-bottom: 0.3rem;
+    }
+
+    h2.action-title {
+      font-size: clamp(1.3rem, 2.8vw, 1.65rem);
+      font-weight: 700;
+      color: var(--navy);
+      line-height: 1.38;
+      padding-bottom: 0.7rem;
+      border-bottom: 2px solid var(--navy);
+      margin-bottom: 1rem;
+    }
+
+    .section-lead {
+      font-size: 0.98rem;
+      color: var(--ink-secondary);
+      max-width: 820px;
+      line-height: 1.75;
+    }
+
+    /* Key Takeaway Callout */
+    .takeaway-box {
+      background: var(--teal-bg);
+      border: 1px solid var(--teal-border);
+      border-left: 4px solid var(--teal);
+      border-radius: var(--radius);
+      padding: 1rem 1.25rem;
+      margin: 1.25rem 0;
+      display: flex;
+      gap: 0.85rem;
+      align-items: flex-start;
+    }
+
+    .takeaway-badge {
+      background: var(--teal);
+      color: #ffffff;
+      font-size: 0.72rem;
+      font-weight: 800;
+      padding: 0.2rem 0.55rem;
+      border-radius: 3px;
+      letter-spacing: 0.06em;
+      white-space: nowrap;
+      margin-top: 0.15rem;
+    }
+
+    .takeaway-text {
+      font-size: 0.92rem;
+      color: var(--ink);
+      font-weight: 600;
+      line-height: 1.6;
+    }
+
+    /* 02. 5-Step Chain Visual + Cards */
+    .chain-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 0.85rem;
+    }
+
+    @media (max-width: 900px) {
+      .chain-grid {
+        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      }
+    }
+
+    .chain-card {
+      background: var(--bg-alt);
+      border: 1px solid var(--border-strong);
+      border-top: 3px solid var(--navy);
+      border-radius: var(--radius);
+      padding: 1.25rem 1.05rem;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .chain-step-num {
+      font-size: 0.72rem;
+      font-weight: 800;
+      color: var(--teal);
+      letter-spacing: 0.08em;
+      margin-bottom: 0.45rem;
+      display: block;
+    }
+
+    .chain-title {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--navy);
+      margin-bottom: 0.5rem;
+      line-height: 1.35;
+    }
+
+    .chain-desc {
+      font-size: 0.85rem;
+      color: var(--ink-secondary);
+      line-height: 1.58;
+      margin-bottom: 0.85rem;
+    }
+
+    .chain-footer {
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: var(--navy);
+      background: #ffffff;
+      border: 1px solid var(--border);
+      padding: 0.25rem 0.55rem;
+      border-radius: 3px;
+      text-align: center;
+    }
+
+    /* Exhibit Frame */
+    .exhibit {
+      background: #ffffff;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius);
+      padding: 1.65rem;
+      margin: 1.5rem 0;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .exhibit-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 0.75rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .exhibit-label {
+      font-size: 0.72rem;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      color: var(--teal);
+      text-transform: uppercase;
+      display: block;
+      margin-bottom: 0.15rem;
+    }
+
+    .exhibit-title {
+      font-size: 1.06rem;
+      font-weight: 700;
+      color: var(--navy);
+    }
+
+    .exhibit-tag {
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: var(--ink-muted);
+      background: var(--bg-subtle);
+      padding: 0.2rem 0.6rem;
+      border-radius: 3px;
+    }
+
+    .exhibit-summary-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 1rem;
+      margin-top: 1.25rem;
+      padding-top: 1.15rem;
+      border-top: 1px solid var(--border);
+    }
+
+    .exhibit-point {
+      background: var(--bg-alt);
+      padding: 0.85rem 1rem;
+      border-radius: 4px;
+      border-left: 3px solid var(--navy);
+    }
+
+    .exhibit-point strong {
+      display: block;
+      font-size: 0.86rem;
+      color: var(--navy);
+      margin-bottom: 0.25rem;
+    }
+
+    .exhibit-point span {
+      font-size: 0.83rem;
+      color: var(--ink-secondary);
+      line-height: 1.55;
+      display: block;
+    }
+
+    svg {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    /* 05. Risk Cards */
+    .risk-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 1rem;
+      margin-top: 1.5rem;
+    }
+
+    .risk-card {
+      background: #ffffff;
+      border: 1px solid var(--border-strong);
+      border-top: 3px solid var(--crimson);
+      border-radius: var(--radius);
+      padding: 1.15rem 1.25rem;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .risk-num {
+      display: inline-block;
+      font-size: 0.72rem;
+      font-weight: 800;
+      color: var(--crimson);
+      background: var(--crimson-bg);
+      padding: 0.15rem 0.5rem;
+      border-radius: 3px;
+      margin-bottom: 0.45rem;
+    }
+
+    .risk-card h4 {
+      font-size: 0.96rem;
+      font-weight: 700;
+      color: var(--ink);
+      margin-bottom: 0.4rem;
+      line-height: 1.4;
+    }
+
+    .risk-card p {
+      font-size: 0.86rem;
+      color: var(--ink-secondary);
+      line-height: 1.6;
+    }
+
+    /* 06. Explore the Mathematical Foundations */
+    .foundations-band {
+      background-color: var(--bg-navy);
+      color: #ffffff;
+      padding: 3.5rem 1.5rem;
+      margin: 3.5rem 0;
+    }
+
+    .foundations-band .section-eyebrow {
+      color: #5eead4;
+    }
+
+    .foundations-band h2 {
+      font-size: clamp(1.35rem, 3vw, 1.75rem);
+      font-weight: 700;
+      color: #ffffff;
+      margin-bottom: 0.6rem;
+    }
+
+    .foundations-band .band-desc {
+      color: #cbd5e1;
+      max-width: 780px;
+      font-size: 0.95rem;
+      margin-bottom: 2rem;
+      line-height: 1.7;
+    }
+
+    .repo-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 1.25rem;
+    }
+
+    .repo-item {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: var(--radius);
+      padding: 1.45rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transition: background 0.2s ease, border-color 0.2s ease;
+    }
+
+    .repo-item:hover {
+      background: rgba(255, 255, 255, 0.09);
+      border-color: #5eead4;
+    }
+
+    .repo-domain {
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: #5eead4;
+      letter-spacing: 0.05em;
+      margin-bottom: 0.45rem;
+      display: block;
+    }
+
+    .repo-q {
+      font-size: 0.98rem;
+      font-weight: 700;
+      color: #ffffff;
+      line-height: 1.52;
+      margin-bottom: 1.25rem;
+    }
+
+    .repo-btn-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.55rem;
+    }
+
+    .repo-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: #0a192f;
+      background: #ffffff;
+      text-decoration: none;
+      padding: 0.48rem 0.9rem;
+      border-radius: 4px;
+      transition: background 0.15s ease;
+    }
+
+    .repo-btn:hover {
+      background: #5eead4;
+    }
+
+    .repo-btn svg {
+      width: 15px;
+      height: 15px;
+      fill: currentColor;
+      flex-shrink: 0;
+    }
+
+    /* 07. Technical Appendix */
+    .appendix {
+      border-top: 2px solid var(--navy);
+      padding-top: 2.5rem;
+    }
+
+    .appendix-intro {
+      background: var(--bg-alt);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius);
+      padding: 1.25rem 1.5rem;
+      margin-bottom: 1.35rem;
+    }
+
+    .appendix-intro h2 {
+      font-size: 1.18rem;
+      color: var(--navy);
+      margin-bottom: 0.35rem;
+    }
+
+    details {
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius);
+      margin-bottom: 0.85rem;
+      background: #ffffff;
+      overflow: hidden;
+    }
+
+    summary {
+      padding: 0.95rem 1.25rem;
+      font-weight: 700;
+      font-size: 0.94rem;
+      color: var(--navy);
+      cursor: pointer;
+      list-style: none;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    summary::-webkit-details-marker {
+      display: none;
+    }
+
+    summary::after {
+      content: "+";
+      font-size: 1.25rem;
+      color: var(--teal);
+      font-weight: 700;
+    }
+
+    details[open] summary::after {
+      content: "−";
+    }
+
+    details[open] summary {
+      background: var(--bg-alt);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .details-content {
+      padding: 1.35rem;
+      font-size: 0.9rem;
+      color: var(--ink-secondary);
+    }
+
+    .details-content p {
+      margin-bottom: 0.85rem;
+    }
+
+    .details-content ul {
+      padding-left: 1.25rem;
+    }
+
+    .details-content li {
+      margin-bottom: 0.5rem;
+    }
+
+    .spec-table {
+      width: 100%;
+      border-collapse: collapse;
+      border-top: 2px solid var(--navy);
+      border-bottom: 2px solid var(--navy);
+    }
+
+    .spec-table th {
+      background: var(--bg-alt);
+      color: var(--navy);
+      font-size: 0.82rem;
+      font-weight: 700;
+      text-align: left;
+      padding: 0.75rem 0.85rem;
+      border-bottom: 1px solid var(--border-strong);
+    }
+
+    .spec-table td {
+      padding: 0.85rem;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+      font-size: 0.85rem;
+    }
+
+    .spec-table tr:last-child td {
+      border-bottom: none;
+    }
+
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.84em;
+      background: #f1f5f9;
+      color: var(--navy);
+      padding: 0.12rem 0.38rem;
+      border-radius: 3px;
+    }
+
+    pre {
+      background: #0f172a;
+      color: #f8fafc;
+      padding: 1rem 1.15rem;
+      overflow-x: auto;
+      font-size: 0.82rem;
+      margin: 0.75rem 0;
+      border-radius: 4px;
+    }
+
+    footer {
+      background: var(--bg-alt);
+      border-top: 1px solid var(--border-strong);
+      padding: 2rem 1.5rem;
+      font-size: 0.82rem;
+      color: var(--ink-muted);
+    }
+
+    .footer-inner {
+      max-width: 1060px;
+      margin: 0 auto;
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 1rem;
+    }
+
+    /* Concise overview and four-property section */
+    html { scroll-padding-top: 100px; }
+    header { padding: 2.6rem 1.5rem 2.25rem; }
+    .hero-sub { max-width: 32em; margin-bottom: 1.15rem; }
+    .contrast-strip { margin-top: 1.45rem; gap: 1rem; }
+    .contrast-card { padding: 0.85rem 1.1rem; }
+    .contrast-card.problem { border-left-color: var(--navy); }
+    .contrast-card.problem .contrast-card-head { color: var(--navy); }
+    .contrast-card-head { margin-bottom: 0.28rem; }
+    .contrast-question { font-size: 0.94rem; font-weight: 650; color: var(--ink); line-height: 1.55; }
+    .properties-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.9rem; }
+    .property-card { padding: 1.15rem; background: var(--bg-alt); border: 1px solid var(--border-strong); border-top: 3px solid var(--teal); border-radius: var(--radius); }
+    .property-icon { width: 30px; height: 30px; color: var(--teal); margin-bottom: 0.65rem; }
+    .property-card h3 { color: var(--navy); font-size: 1.05rem; margin-bottom: 0.35rem; }
+    .property-card p { color: var(--ink-secondary); font-size: 0.87rem; line-height: 1.65; }
+    .property-takeaway { margin-bottom: 0.5rem; }
+    .scope-note { font-size: 0.79rem; color: var(--ink-muted); line-height: 1.65; margin-top: 0.85rem; }
+    .diagram-scroll { overflow-x: auto; max-width: 100%; }
+    .diagram-scroll:focus-visible, a:focus-visible, summary:focus-visible { outline: 2px solid var(--teal); outline-offset: 3px; }
+    .repo-btn { max-width: 100%; overflow-wrap: anywhere; }
+    .repo-secondary { background: transparent; color: #e2e8f0; border: 1px solid rgba(255,255,255,0.45); }
+    .repo-secondary:hover { color: var(--bg-navy); }
+    .appendix { padding: 2.5rem 1.5rem 0; }
+    .appendix a { color: var(--navy-light); text-underline-offset: 0.15em; }
+    .details-content { overflow-x: auto; }
+    .details-content pre code { background: transparent; color: inherit; padding: 0; }
+    @media (max-width: 860px) {
+      .properties-grid { grid-template-columns: repeat(2, minmax(0,1fr)); }
+      .chain-flow { display: none; }
+      html { scroll-padding-top: 140px; }
+    }
+    @media (max-width: 680px) {
+      .top-bar { padding: 0.6rem 1rem; }
+      .brand-title { flex-wrap: wrap; font-size: 0.68rem; gap: 0.3rem; }
+      .nav-links { gap: 0.25rem 0.8rem; }
+      .nav-links a { font-size: 0.72rem; }
+      header { padding: 1.6rem 1rem; }
+      .hero-grid { gap: 1.2rem; }
+      .hero-diagram-card { padding: 0.85rem; }
+      .contrast-strip { margin-top: 1.1rem; gap: 0.65rem; }
+      .contrast-card { padding: 0.7rem 0.85rem; }
+      main { padding: 2.2rem 1rem; }
+      section { margin-bottom: 2.65rem; }
+      .chain-grid, .risk-grid, .repo-grid, .exhibit-summary-grid { grid-template-columns: minmax(0, 1fr); }
+      .properties-grid { gap: 0.6rem; }
+      .property-card { padding: 0.8rem; }
+      .property-card p { font-size: 0.82rem; }
+      .exhibit { padding: 0.85rem; }
+      .diagram-scroll svg { min-width: 720px; }
+      .takeaway-box { flex-direction: column; gap: 0.35rem; padding: 0.85rem; }
+      .foundations-band { padding: 2.2rem 1rem; margin: 1rem 0 2rem; }
+      .repo-item { padding: 1rem; }
+      .appendix { padding: 1.5rem 1rem 0; }
+      .details-content { padding: 0.85rem; }
+      .spec-table { min-width: 570px; }
+      .spec-table td { overflow-wrap: anywhere; }
+    }
+    @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+
+    /* Visual-first overview: compact introduction, progressive disclosure */
+    .top-bar { padding: .65rem 1.5rem; }
+    .nav-links { gap: .8rem; }
+    header { padding: 2.65rem 1.5rem; }
+    .hero-grid { grid-template-columns: 1.25fr .75fr; gap: 2.65rem; }
+    .hero-grid > * { min-width: 0; }
+    .kicker { padding: 0; border: 0; border-radius: 0; background: none; margin-bottom: .9rem; font-size: .72rem; letter-spacing: .1em; }
+    h1 { font-size: clamp(1.9rem, 3.4vw, 2.65rem); line-height: 1.37; margin-bottom: .8rem; word-break: normal; overflow-wrap: anywhere; }
+    .hero-sub { font-size: 1.05rem; line-height: 1.65; margin-bottom: 1rem; max-width: 31em; }
+    .verification-line { display: flex; align-items: center; gap: .45rem; font-size: .78rem; font-weight: 600; color: var(--ink-muted); }
+    .lean-dot { flex: 0 0 8px; }
+    .hero-links { display: flex; align-items: center; flex-wrap: wrap; gap: .65rem 1rem; margin-top: 1.05rem; }
+    .hero-links a { font-weight: 700; color: var(--navy); text-decoration: none; font-size: .88rem; }
+    .hero-links a:first-child { background: var(--navy); color: white; padding: .55rem .9rem; border-radius: var(--radius); }
+    .hero-links a:hover { text-decoration: underline; }
+    .hero-diagram-card { padding: 1rem 1.15rem; }
+    .hero-diagram-title { text-align: center; text-transform: none; font-size: .82rem; margin-bottom: .7rem; padding-bottom: .5rem; }
+    .hero-stage { display: flex; align-items: center; gap: .85rem; background: var(--bg-alt); border: 1px solid var(--border-strong); border-radius: var(--radius); padding: .55rem .8rem; color: var(--navy); }
+    .hero-stage svg { flex: 0 0 30px; width: 30px; height: 30px; color: var(--teal); }
+    .hero-stage strong { display: block; font-size: .99rem; line-height: 1.4; }
+    .hero-stage small { display: block; font-size: .74rem; line-height: 1.4; color: var(--ink-muted); margin-top: .15rem; }
+    .hero-stage-last { background: var(--navy); border-color: var(--navy); color: #fff; }
+    .hero-stage-last svg { color: #5eead4; }
+    .hero-stage-last small { color: #cbd5e1; }
+    .hero-flow-arrow { display: block; text-align: center; line-height: 1.15; color: var(--teal); font-weight: 700; }
+    main { padding-top: 1.75rem; }
+    .section-header { margin-bottom: .9rem; }
+    section { margin-bottom: 3.2rem; }
+    .properties-section .section-header { margin-bottom: .9rem; }
+    .properties-section h2 { margin-bottom: 0; }
+    .property-card { padding: .85rem; }
+    .property-icon { width: 28px; height: 28px; margin-bottom: .35rem; }
+    .property-card h3 { margin-bottom: .18rem; }
+    .property-card p { font-size: .83rem; line-height: 1.5; }
+    .overview-details { margin-top: .85rem; margin-bottom: 0; border-color: var(--border); }
+    .overview-details summary { padding: .65rem .85rem; font-size: .83rem; }
+    .overview-details .takeaway-box { margin: .8rem 0 .4rem; }
+    .overview-details .exhibit-summary-grid { margin-top: .65rem; }
+    .overview-details .section-lead { max-width: none; }
+    .compact-chain { list-style: none; display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); gap: .7rem; margin: 1rem 0; }
+    .compact-chain li { position: relative; background: var(--bg-alt); border: 1px solid var(--border-strong); border-top: 3px solid var(--navy); border-radius: var(--radius); padding: .8rem .4rem; text-align: center; }
+    .compact-chain li span { display: block; color: var(--teal); font-size: .74rem; font-weight: 800; }
+    .compact-chain li strong { display: block; color: var(--navy); font-size: .9rem; }
+    .compact-chain li:last-child { background: var(--navy); }
+    .compact-chain li:last-child span { color: #5eead4; }
+    .compact-chain li:last-child strong { color: white; }
+    .compact-chain li:not(:last-child)::after { content: '›'; position: absolute; right: -.62rem; top: 38%; color: var(--teal); font-weight: 800; }
+    @media(max-width:860px) { .hero-grid { grid-template-columns: 1fr; gap: 1.3rem; } .hero-diagram-card { max-width: 540px; width: 100%; } }
+    @media(max-width:680px) {
+      .top-bar { padding: .55rem 1rem; position: static; }
+      html { scroll-padding-top: 12px; }
+      .top-bar-inner { gap: .45rem; }
+      .nav-links { display: none; }
+      header { padding: 1.6rem 1rem 1.35rem; }
+      h1 { font-size: clamp(1.65rem, 6.4vw, 2.05rem); line-height: 1.4; }
+      .kicker { font-size: .64rem; margin-bottom: .6rem; }
+      .hero-sub { font-size: .94rem; margin-bottom: .8rem; }
+      .verification-line { font-size: .74rem; }
+      .hero-links { margin-top: .85rem; }
+      .hero-grid { gap: 1.1rem; }
+      .hero-diagram-card { padding: .7rem .8rem; }
+      .hero-diagram-title { margin-bottom: .45rem; padding-bottom: .3rem; }
+      .hero-stage { padding: .45rem .65rem; }
+      .hero-stage strong { font-size: .9rem; }
+      .hero-stage small { font-size: .72rem; }
+      main { padding-top: 1.35rem; }
+      .properties-grid { gap: .55rem; }
+      .property-card { padding: .7rem; }
+      .property-card h3 { font-size: .99rem; }
+      .compact-chain { grid-template-columns: 1fr; gap: .4rem; }
+      .compact-chain li { display: flex; gap: .7rem; align-items: center; text-align: left; padding: .55rem .75rem; border-top: 1px solid var(--border-strong); border-left: 3px solid var(--navy); }
+      .compact-chain li:not(:last-child)::after { content: none; }
+      .section-header { margin-bottom: .7rem; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Sticky Top Navigation Bar -->
+  <div class="top-bar">
+    <div class="top-bar-inner">
+      <div class="brand-title">
+        <span>AI Assurance, Inc.</span>
+        <span style="color: #5eead4;">|</span>
+        <span>Responsibility OS Foundations</span>
+      </div>
+      <nav class="nav-links" aria-label="ページ内ナビゲーション">
+        <a href="#four-properties">4つの特性</a>
+        <a href="#separation">数理の実例</a>
+        <a href="#five-chain">仕組み</a>
+        <a href="#mathematical-foundations">公開コード</a>
+        <a href="#expert-notes">技術補足</a>
+      </nav>
+    </div>
+  </div>
+
+  <!-- 01. Executive Hero -->
+  <header>
+    <div class="container hero-grid">
+      <div class="hero-copy">
+        <span class="kicker">RESPONSIBILITY OS — MATHEMATICAL FOUNDATIONS</span>
+        <h1>AIの安全運用に、<br>最後まで責任を持てる数学。</h1>
+        <p class="hero-sub">有限の観測から、保証と責任をつなぐ数理基盤。</p>
+        <p class="verification-line"><span class="lean-dot" aria-hidden="true"></span> Lean 4 形式証明・Python 厳密計算</p>
+        <div class="hero-links"><a href="#mathematical-foundations">公開コードを見る <span aria-hidden="true">↓</span></a><a href="#separation">図解を見る <span aria-hidden="true">↓</span></a></div>
+      </div>
+      <div class="hero-diagram-card" aria-label="観測から保証を生成し、根拠付きの判断を責任の確定・承継につなぐ概念図">
+        <div class="hero-diagram-title">Beacon × 有限閉包</div>
+        <div class="hero-stage">
+          <svg viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="18" cy="18" r="11"/><circle cx="18" cy="18" r="4"/><path d="M18 2v6m0 20v6M2 18h6m20 0h6" stroke-linecap="round"/></svg>
+          <div><strong>保証をつくる</strong><small>有限の観測</small></div>
+        </div>
+        <span class="hero-flow-arrow" aria-hidden="true">↓</span>
+        <div class="hero-stage">
+          <svg viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M8 5h20v26H8zM13 12h10M13 18h10M13 24l3 3 7-7"/></svg>
+          <div><strong>根拠をもって判断する</strong><small>非適用・要審査・保留</small></div>
+        </div>
+        <span class="hero-flow-arrow" aria-hidden="true">↓</span>
+        <div class="hero-stage hero-stage-last">
+          <svg viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 3l13 5v9c0 7-5 12-13 16C10 29 5 24 5 17V8zM12 18l4 4 8-9"/></svg>
+          <div><strong>責任を確定・承継する</strong><small>権限・結果・残された義務</small></div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+
+    <section id="four-properties" class="properties-section">
+      <div class="section-header">
+        <span class="section-eyebrow">01. Four Properties</span>
+        <h2 class="action-title">一つの数理構造が支える4つの特性</h2>
+      </div>
+      <div class="properties-grid">
+        <article class="property-card">
+          <svg class="property-icon" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 3l11 5v8c0 6-5 10-11 13C10 26 5 22 5 16V8z"/><path d="M10 16l4 4 8-9"/></svg>
+          <h3>外乱耐性</h3><p>変化に応じて保証を更新</p>
+        </article>
+        <article class="property-card">
+          <svg class="property-icon" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 23v-3a9 9 0 1 1 10 0v3zM12 27h8M15 30h2M16 2v2M3 12h3M26 12h3"/></svg>
+          <h3>直観親和性</h3><p>判断・根拠・義務を共通化</p>
+        </article>
+        <article class="property-card">
+          <svg class="property-icon" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="16" cy="6" r="4"/><circle cx="6" cy="25" r="4"/><circle cx="26" cy="25" r="4"/><path d="M16 10v7M9 22l5-5h4l5 5M10 25h12"/></svg>
+          <h3>分野横断性</h3><p>物理・AI・サイバーをつなぐ</p>
+        </article>
+        <article class="property-card">
+          <svg class="property-icon" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="11" height="11" rx="2"/><rect x="18" y="4" width="11" height="11" rx="2"/><rect x="3" y="19" width="11" height="10" rx="2"/><path d="M20 24l3 3 6-7"/></svg>
+          <h3>保証独立性</h3><p>影響のない保証を維持</p>
+        </article>
+      </div>
+      <details class="overview-details">
+        <summary>4つの特性の意味と成立条件</summary>
+        <div class="details-content">
+          <p>共通化するのはシステムそのものではなく、保証を生成し、維持し、責任につなぐ原理です。</p>
+          <ul>
+            <li><strong>外乱耐性：</strong>判断の原点を保ち、前提・規則・モデルの変化に応じて保証を更新する。</li>
+            <li><strong>直観親和性：</strong>複雑な保証を、判断・根拠・残された義務という共通の構造で扱う。</li>
+            <li><strong>分野横断性：</strong>物理・AI・サイバーで異なる保証を、共通の判断・責任構造に接続する。</li>
+            <li><strong>保証独立性：</strong>一部の前提が失効しても、依存関係が変わらない保証は維持する。</li>
+          </ul>
+      <div class="takeaway-box property-takeaway">
+        <div class="takeaway-text">研究の核心は、4つの特性を別々に実現することではなく、<strong>保証の生成から責任の承継まで、同じ数理構造で両立させること</strong>にあります。</div>
+      </div>
+      <p class="scope-note">※ 各特性は公開モデルにおける条件付きの数理的成果と設計目標です。人間の理解しやすさ、一般的な経済優位性、全実環境での成立は別途検証が必要です。</p>
+        </div>
+      </details>
+    </section>
+
+    <section id="separation">
+      <div class="section-header">
+        <span class="section-eyebrow">02. Separating Numbers from Responsibility</span>
+        <h2 class="action-title">数値が基準を満たしても、責任の確定は別の問題</h2>
+        <p class="section-lead">数値が同じでも、権限・結果・根拠の有効性によって責任の状態は8通りに分かれます。</p>
+      </div>
+
+      <!-- Exhibit 1: 8-State Responsibility & Gate Flow -->
+      <div class="exhibit">
+        <div class="exhibit-header">
+          <div>
+            <span class="exhibit-label">Exhibit 1 — Responsibility State Matrix</span>
+            <div class="exhibit-title">同じ数値判定から分岐する8通りの責任状態</div>
+          </div>
+          <span class="exhibit-tag">BeaconEvidence.lean</span>
+        </div>
+        <div class="diagram-scroll" tabindex="0" role="region" aria-label="横にスクロールできる図解">
+          <svg viewBox="0 0 840 310" role="img" aria-label="数値判定と8通りの責任状態を分け、3軸すべてが真の場合に限りモデル内で完了条件を満たす図">
+          <defs>
+            <marker id="arr-navy" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#0f2c59"/>
+            </marker>
+            <marker id="arr-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#0f766e"/>
+            </marker>
+            <marker id="arr-red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#991b1b"/>
+            </marker>
+          </defs>
+
+          <!-- Left: Numeric Pass -->
+          <rect x="12" y="75" width="185" height="160" rx="6" fill="#f8fafc" stroke="#0f2c59" stroke-width="1.8"/>
+          <text x="104" y="102" text-anchor="middle" font-size="11" font-weight="800" fill="#0f766e">STEP 1: 数値計算</text>
+          <text x="104" y="125" text-anchor="middle" font-size="13.5" font-weight="700" fill="#0f2c59">保証区間 [339, 705]</text>
+          <line x1="32" y1="138" x2="176" y2="138" stroke="#cbd5e1"/>
+          <text x="104" y="160" text-anchor="middle" font-size="11.5" fill="#334155">上限 705 ≤ 閾値 800</text>
+          <text x="104" y="179" text-anchor="middle" font-size="11" fill="#64748b">（1,000倍尺度の例）</text>
+          <rect x="28" y="196" width="152" height="26" rx="4" fill="#0f2c59"/>
+          <text x="104" y="213" text-anchor="middle" font-size="11" font-weight="700" fill="#ffffff">数値判定：規則非適用</text>
+
+          <line x1="197" y1="155" x2="235" y2="155" stroke="#0f2c59" stroke-width="2" marker-end="url(#arr-navy)"/>
+
+          <!-- Middle: 3 Responsibility Axes -->
+          <rect x="242" y="22" width="325" height="266" rx="6" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
+          <text x="404" y="48" text-anchor="middle" font-size="11" font-weight="800" fill="#0f766e">STEP 2: 独立した3つの責任軸</text>
+          <text x="404" y="70" text-anchor="middle" font-size="13" font-weight="700" fill="#0f2c59">数値が同じでも「8通りの状態」に分かれる</text>
+
+          <!-- Axis 1 -->
+          <rect x="260" y="86" width="289" height="52" rx="4" fill="#ffffff" stroke="#0f2c59" stroke-width="1.2"/>
+          <text x="274" y="107" font-size="11.5" font-weight="700" fill="#0f2c59">軸① 権限（Authority）</text>
+          <text x="274" y="126" font-size="11" fill="#334155">正当な採用・実行の権限があったか？</text>
+
+          <!-- Axis 2 -->
+          <rect x="260" y="148" width="289" height="52" rx="4" fill="#ffffff" stroke="#0f2c59" stroke-width="1.2"/>
+          <text x="274" y="169" font-size="11.5" font-weight="700" fill="#0f2c59">軸② 実効性（Effect）</text>
+          <text x="274" y="188" font-size="11" fill="#334155">意図した効果が現場で実際に生じたか？</text>
+
+          <!-- Axis 3 -->
+          <rect x="260" y="210" width="289" height="52" rx="4" fill="#ffffff" stroke="#0f2c59" stroke-width="1.2"/>
+          <text x="274" y="231" font-size="11.5" font-weight="700" fill="#0f2c59">軸③ 現在有効性（Live）</text>
+          <text x="274" y="250" font-size="11" fill="#334155">根拠となる証拠が今も有効か？</text>
+
+          <!-- Arrows to Right Outcomes -->
+          <line x1="567" y1="95" x2="608" y2="95" stroke="#0f766e" stroke-width="2.2" marker-end="url(#arr-teal)"/>
+          <line x1="567" y1="215" x2="608" y2="215" stroke="#991b1b" stroke-width="2.2" marker-end="url(#arr-red)"/>
+
+          <!-- Right Top: Only 1 State Passes -->
+          <rect x="615" y="32" width="212" height="115" rx="6" fill="#f0fdfa" stroke="#0f766e" stroke-width="2"/>
+          <rect x="630" y="45" width="182" height="22" rx="3" fill="#0f766e"/>
+          <text x="721" y="60" text-anchor="middle" font-size="10.5" font-weight="800" fill="#ffffff">1通りのみ（全軸 TRUE）</text>
+          <text x="721" y="88" text-anchor="middle" font-size="13" font-weight="700" fill="#0f2c59">完了条件を充足</text>
+          <text x="721" y="109" text-anchor="middle" font-size="11" fill="#334155">権限・効果・現在有効性の</text>
+          <text x="721" y="126" text-anchor="middle" font-size="11" fill="#334155">3条件をすべて充足</text>
+
+          <!-- Right Bottom: 7 States Blocked -->
+          <rect x="615" y="162" width="212" height="122" rx="6" fill="#fef2f2" stroke="#991b1b" stroke-width="1.8"/>
+          <rect x="630" y="175" width="182" height="22" rx="3" fill="#991b1b"/>
+          <text x="721" y="190" text-anchor="middle" font-size="10.5" font-weight="800" fill="#ffffff">残り7通り（1つでも FALSE）</text>
+          <text x="721" y="218" text-anchor="middle" font-size="13" font-weight="700" fill="#991b1b">完了を認めない</text>
+          <text x="721" y="239" text-anchor="middle" font-size="11" fill="#334155">不足した条件は未解決のまま</text>
+          <text x="721" y="256" text-anchor="middle" font-size="11" fill="#334155">必要な再確認・承認へ</text>
+        </svg>
+        </div>
+
+      <details class="overview-details">
+        <summary>定理と仕組みを詳しく見る</summary>
+        <div class="details-content">
+        <p class="section-lead">
+          数値上の保証だけでは、実行する権限は得られません。実行前の承認、実行後の効果確認、証拠の現在有効性を区別し、必要な条件が揃うまで責任の完了を認めない仕組みです。
+        </p>
+      <div class="takeaway-box">
+        <span class="takeaway-badge">核心の定理</span>
+        <div class="takeaway-text">
+          同じ数値判定でも、権限・効果・現在有効性の3軸で <strong>2 × 2 × 2 = 8通り</strong> の状態が生じます。どの1軸を省略しても、残る情報だけから全状態の正しい完了判定を復元できないことを証明しています（<code>no_decoder_after_omission</code>）。
+        </div>
+      </div>
+        <div class="exhibit-summary-grid">
+          <div class="exhibit-point">
+            <strong>1. 数値は「権限」を作らない</strong>
+            <span>数値判定が基準を満たしても、それ自体は実行権限を与えません。実行記録や結果確認など、別の責任条件も必要です。</span>
+          </div>
+          <div class="exhibit-point">
+            <strong>2. なぜ3軸の情報が必要なのか</strong>
+            <span>3軸のうちどれかを捨てると、完了可能な状態と完了できない状態を残りの情報だけでは常に識別できません。</span>
+          </div>
+        </div>
+        </div>
+      </details>
+        <p class="scope-note">※ この図は他の条件を固定した8状態モデルです。全体の受信・完了判定では別途、実行記録、必要な承認、未解決義務、資源確認等を検証します。法的な責任確定や実機の自動停止を直接証明するものではありません。</p>
+      </div>
+    </section>
+
+    <section id="cross-assurance">
+      <div class="section-header">
+        <span class="section-eyebrow">03. Resilience to Change &amp; Multi-Domain Assurance</span>
+        <h2 class="action-title">一部の前提が崩れても、維持できる保証と再確認すべき保証を切り分ける</h2>
+        <p class="section-lead">一部の根拠が失効した場合も、影響を受けない保証を残します。</p>
+      </div>
+
+      <!-- Exhibit 2: Three Domains & Withdrawal Impact -->
+      <div class="exhibit">
+        <div class="exhibit-header">
+          <div>
+            <span class="exhibit-label">Exhibit 2 — Selective Invalidation &amp; Proof Reuse</span>
+            <div class="exhibit-title">数理モデル例：2つのサイバー入力の同時発生を除外する証拠が失効</div>
+          </div>
+          <span class="exhibit-tag">CrossAssurance.lean</span>
+        </div>
+        <div class="diagram-scroll" tabindex="0" role="region" aria-label="横にスクロールできる図解">
+          <svg viewBox="0 0 840 265" role="img" aria-label="前提証拠の撤回後も物理とAIの保証は維持され、サイバー介入の影響保証のみ再確認が必要になるモデル例">
+          <defs>
+            <marker id="cross-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M 0 1 L 10 5 L 0 9 z" fill="#0f2c59"/></marker>
+          </defs>
+          <!-- Left Box: Live Joint Evidence -->
+          <rect x="12" y="15" width="388" height="235" rx="6" fill="#f0fdfa" stroke="#0f766e" stroke-width="1.8"/>
+          <text x="206" y="42" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0f766e">A. 前提証拠が有効な場合</text>
+          <text x="206" y="61" text-anchor="middle" font-size="10.5" fill="#334155">前提：2つのサイバー入力は同時発生しない（c₁ + c₂ ≤ 1）</text>
+
+          <rect x="30" y="76" width="352" height="46" rx="4" fill="#ffffff" stroke="#cbd5e1"/>
+          <text x="45" y="104" font-size="11.5" font-weight="700" fill="#0f2c59">1. 物理状態の大きさ（上限 7）</text>
+          <rect x="282" y="87" width="88" height="24" rx="12" fill="#0f766e"/>
+          <text x="326" y="103" text-anchor="middle" font-size="10.5" font-weight="700" fill="#ffffff">保証成立</text>
+
+          <rect x="30" y="131" width="352" height="46" rx="4" fill="#ffffff" stroke="#cbd5e1"/>
+          <text x="45" y="159" font-size="11.5" font-weight="700" fill="#0f2c59">2. AI介入の影響度（上限 5/4）</text>
+          <rect x="282" y="142" width="88" height="24" rx="12" fill="#0f766e"/>
+          <text x="326" y="158" text-anchor="middle" font-size="10.5" font-weight="700" fill="#ffffff">保証成立</text>
+
+          <rect x="30" y="186" width="352" height="46" rx="4" fill="#ffffff" stroke="#cbd5e1"/>
+          <text x="45" y="214" font-size="11.5" font-weight="700" fill="#0f2c59">3. サイバー介入影響（上限 3/2）</text>
+          <rect x="282" y="197" width="88" height="24" rx="12" fill="#0f766e"/>
+          <text x="326" y="213" text-anchor="middle" font-size="10.5" font-weight="700" fill="#ffffff">保証成立</text>
+
+          <!-- Center Transition Arrow -->
+          <line x1="406" y1="132" x2="434" y2="132" stroke="#0f2c59" stroke-width="2.5" marker-end="url(#cross-arrow)"/>
+
+          <!-- Right Box: After Withdrawal -->
+          <rect x="440" y="15" width="388" height="235" rx="6" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.8"/>
+          <text x="634" y="42" text-anchor="middle" font-size="12.5" font-weight="700" fill="#991b1b">B. 前提証拠の失効・撤回後</text>
+          <text x="634" y="61" text-anchor="middle" font-size="10.5" fill="#334155">変化：同時入力を排除できなくなる</text>
+
+          <rect x="458" y="76" width="352" height="46" rx="4" fill="#ffffff" stroke="#cbd5e1"/>
+          <text x="473" y="104" font-size="11.5" font-weight="700" fill="#0f2c59">1. 物理状態の大きさ（上限 7）</text>
+          <rect x="702" y="87" width="96" height="24" rx="12" fill="#0f2c59"/>
+          <text x="750" y="103" text-anchor="middle" font-size="10.5" font-weight="700" fill="#ffffff">保証を維持</text>
+
+          <rect x="458" y="131" width="352" height="46" rx="4" fill="#ffffff" stroke="#cbd5e1"/>
+          <text x="473" y="159" font-size="11.5" font-weight="700" fill="#0f2c59">2. AI介入の影響度（上限 5/4）</text>
+          <rect x="702" y="142" width="96" height="24" rx="12" fill="#0f2c59"/>
+          <text x="750" y="158" text-anchor="middle" font-size="10.5" font-weight="700" fill="#ffffff">保証を維持</text>
+
+          <rect x="458" y="186" width="352" height="46" rx="4" fill="#fef2f2" stroke="#991b1b" stroke-width="1.5"/>
+          <text x="473" y="206" font-size="11.5" font-weight="700" fill="#991b1b">3. サイバー介入影響</text>
+          <text x="473" y="222" font-size="9.5" fill="#991b1b">上限 3/2 に対し反例 2</text>
+          <rect x="698" y="197" width="100" height="24" rx="12" fill="#991b1b"/>
+          <text x="748" y="213" text-anchor="middle" font-size="10.5" font-weight="700" fill="#ffffff">HOLD・再確認</text>
+        </svg>
+        </div>
+
+      <details class="overview-details">
+        <summary>保証の再利用・経験の蓄積を詳しく見る</summary>
+        <div class="details-content">
+        <p class="section-lead">
+          <code>CrossAssurance.lean</code> と <code>AssuranceEvolution.lean</code> は、物理の状態、AIの介入影響、サイバー介入の影響など、異なる保証を共通の受信・判断・責任構造に接続します。前提変更時には、<strong>維持できる保証を残し、影響を受ける保証だけを再確認に回す</strong>条件を証明しています。
+        </p>
+        <div class="exhibit-summary-grid">
+          <div class="exhibit-point">
+            <strong>1. 影響のない保証は維持できる</strong>
+            <span>この2ステップモデルでは、物理とAIの保証は撤回後も成立します。完全な依存情報が変わらない場合、検証済みの局所値の再利用と全再計算が一致します（<code>reused_verified_equals_full</code>）。</span>
+          </div>
+          <div class="exhibit-point">
+            <strong>2. 経験の蓄積で判断可能な範囲が広がる</strong>
+            <span><code>AssuranceEvolution</code> の例では、2つの観測と検証済みの影響限界から、未観測の9操作のうち6つの基準適合と3つの基準違反を判定。適合・反証の範囲がともに広がります。</span>
+          </div>
+        </div>
+        </div>
+      </details>
+        <p class="scope-note">※ 保証が失われることと、事故が発生したことは別です。上図の反例は許容されるケースの拡大により一律の保証ができなくなることを示します。保証が残る領域でも、組み合わせた操作の承認・完了は別途判断します。再利用の等価性は実行時間や総費用の削減を実測した結果ではありません。</p>
+      </div>
+      <div class="takeaway-box">
+        <div class="takeaway-text">保証は活動を一律に止めるためではなく、<strong>根拠のある選択肢を残し、基準違反と未確定を区別するため</strong>にもあります。</div>
+      </div>
+    </section>
+
+    <section id="five-chain">
+      <div class="section-header">
+        <span class="section-eyebrow">04. End-to-End Architecture</span>
+        <h2 class="action-title">保証の生成から責任の承継までを、一つの数理構造でつなぐ</h2>
+
+      </div>
+
+      <ol class="compact-chain" aria-label="5つの数学的仕組み">
+        <li><span>01</span><strong>静的・動的保証</strong></li>
+        <li><span>02</span><strong>必要観測の逆算</strong></li>
+        <li><span>03</span><strong>理由付き判定</strong></li>
+        <li><span>04</span><strong>責任の分離</strong></li>
+        <li><span>05</span><strong>失効・承継</strong></li>
+      </ol>
+      <details class="overview-details">
+        <summary>5つの数学的仕組みの詳細</summary>
+        <div class="details-content">
+        <p class="section-lead">
+          Beacon × 有限閉包は、必要な観測の導出、根拠付きの判断、責任の確定と承継を一貫して扱います。公開モデルでは、この5つの仕組みを接続して形式検証しています。
+        </p>
+      <div class="chain-grid">
+        <div class="chain-card">
+          <div>
+            <span class="chain-step-num">STEP 01</span>
+            <div class="chain-title">静的・動的保証</div>
+            <div class="chain-desc">同じBeacon観測行列から、現在の推定誤差と有限時間の軌道誤差の上界を導きます。</div>
+          </div>
+          <div class="chain-footer">静的・動的誤差の統一限界</div>
+        </div>
+
+        <div class="chain-card">
+          <div>
+            <span class="chain-step-num">STEP 02</span>
+            <div class="chain-title">必要な観測の逆算</div>
+            <div class="chain-desc">保証の目的から必要な観測を逆算。具体的な有限モデルでは、1観測では不足し2観測で判定できることを証明。</div>
+          </div>
+          <div class="chain-footer">具体例での最小性証明</div>
+        </div>
+
+        <div class="chain-card">
+          <div>
+            <span class="chain-step-num">STEP 03</span>
+            <div class="chain-title">理由付きのルール判定</div>
+            <div class="chain-desc">「非適用・要審査・保留」を区別し、なぜ規則が適用されないのか、その根拠も保持します。</div>
+          </div>
+          <div class="chain-footer">非該当の根拠保存</div>
+        </div>
+
+        <div class="chain-card">
+          <div>
+            <span class="chain-step-num">STEP 04</span>
+            <div class="chain-title">8通りの責任分離</div>
+            <div class="chain-desc">同じ数値結果でも、権限・実行効果・現在有効性の3軸を区別し、完了判定に必要な情報を保存します。</div>
+          </div>
+          <div class="chain-footer">3軸・8状態の完全識別</div>
+        </div>
+
+        <div class="chain-card">
+          <div>
+            <span class="chain-step-num">STEP 05</span>
+            <div class="chain-title">失効・組織継承の追跡</div>
+            <div class="chain-desc">根拠の失効で生じた義務を登録し、承認された承継を経ても未解決義務または正当な完了記録を残します。</div>
+          </div>
+          <div class="chain-footer">義務の系譜保存</div>
+        </div>
+      </div>
+        </div>
+      </details>
+    </section>
+
+    <!-- 05. Boundary Conditions & Counterexamples -->
+    <section id="pitfalls">
+      <div class="section-header">
+        <span class="section-eyebrow">05. What Must Not Be Omitted</span>
+        <h2 class="action-title">責任を失わせないために、省略してはいけない5つのこと</h2>
+        <p class="section-lead">
+          効率化のために情報を減らすことは重要です。ただし、判断の再現や証拠失効時の再評価に必要な区別まで消してはいけません。公開モデルでは具体的な反例も示しています。
+        </p>
+      </div>
+
+      <!-- Exhibit 3: Handoff & Lineage -->
+      <div class="exhibit">
+        <div class="exhibit-header">
+          <div>
+            <span class="exhibit-label">Exhibit 3 — Proven Counterexamples in Handoff &amp; Compression</span>
+            <div class="exhibit-title">図解：なぜ「今の結果表だけの引き継ぎ」や「数値だけ見た証拠の削除」は破綻するのか</div>
+          </div>
+          <span class="exhibit-tag">ResponsibilityHandoff &amp; AssuranceEvolution</span>
+        </div>
+        <div class="diagram-scroll" tabindex="0" role="region" aria-label="横にスクロールできる図解">
+          <svg viewBox="0 0 840 250" role="img" aria-label="引き継ぎ時の情報欠落とバックアップ削除の反例図">
+          <!-- Left Side: Handoff failure -->
+          <rect x="12" y="12" width="396" height="225" rx="6" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
+          <text x="210" y="38" text-anchor="middle" font-size="12" font-weight="700" fill="#991b1b">A. 「今見えている結果表」だけを引き継ぐ失敗</text>
+
+          <rect x="28" y="54" width="172" height="58" rx="4" fill="#ffffff" stroke="#94a3b8"/>
+          <text x="114" y="76" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0f2c59">ケース 3（依存関係あり）</text>
+          <text x="114" y="95" text-anchor="middle" font-size="10" fill="#475569">現時点の表面上の結果表は同一</text>
+
+          <rect x="218" y="54" width="174" height="58" rx="4" fill="#ffffff" stroke="#94a3b8"/>
+          <text x="305" y="76" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0f2c59">ケース 1（別の依存関係）</text>
+          <text x="305" y="95" text-anchor="middle" font-size="10" fill="#475569">現時点の表面上の結果表は同一</text>
+
+          <rect x="75" y="124" width="270" height="26" rx="13" fill="#0f2c59"/>
+          <text x="210" y="141" text-anchor="middle" font-size="10.5" font-weight="700" fill="#5eead4">引き継ぎ後に一部の前提証拠が失効する</text>
+
+          <rect x="28" y="162" width="172" height="60" rx="4" fill="#fef2f2" stroke="#991b1b" stroke-width="1.5"/>
+          <text x="114" y="184" text-anchor="middle" font-size="11.5" font-weight="700" fill="#991b1b">リスク値 = 4（基準 3 超過）</text>
+          <text x="114" y="203" text-anchor="middle" font-size="10.5" font-weight="700" fill="#991b1b">判定：基準超過</text>
+
+          <rect x="218" y="162" width="174" height="60" rx="4" fill="#f0fdfa" stroke="#0f766e" stroke-width="1.5"/>
+          <text x="305" y="184" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0f766e">リスク値 = 2（基準 3 以内）</text>
+          <text x="305" y="203" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0f2c59">判定：基準内</text>
+
+          <!-- Right Side: Numeric-only pruning failure -->
+          <rect x="432" y="12" width="396" height="225" rx="6" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
+          <text x="630" y="38" text-anchor="middle" font-size="12" font-weight="700" fill="#0f2c59">B. 同じスコアの「別ルートの証拠」を重複削除する失敗</text>
+
+          <rect x="448" y="54" width="172" height="58" rx="4" fill="#ffffff" stroke="#94a3b8"/>
+          <text x="534" y="76" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0f2c59">証拠①：スコア = 5</text>
+          <text x="534" y="95" text-anchor="middle" font-size="10" fill="#475569">根拠ソース：ルート A</text>
+
+          <rect x="638" y="54" width="174" height="58" rx="4" fill="#ffffff" stroke="#94a3b8"/>
+          <text x="725" y="76" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0f2c59">証拠②：スコア = 5</text>
+          <text x="725" y="95" text-anchor="middle" font-size="10" fill="#475569">根拠ソース：ルート B</text>
+
+          <rect x="490" y="124" width="280" height="26" rx="13" fill="#0f2c59"/>
+          <text x="630" y="141" text-anchor="middle" font-size="10.5" font-weight="700" fill="#5eead4">「ルート A」の前提が後から崩れた場合</text>
+
+          <rect x="448" y="162" width="172" height="60" rx="4" fill="#fef2f2" stroke="#991b1b" stroke-width="1.5"/>
+          <text x="534" y="184" text-anchor="middle" font-size="11.5" font-weight="700" fill="#991b1b">数値だけ見て②を削除済</text>
+          <text x="534" y="203" text-anchor="middle" font-size="10.5" font-weight="700" fill="#991b1b">結果：保証根拠を喪失</text>
+
+          <rect x="638" y="162" width="174" height="60" rx="4" fill="#f0fdfa" stroke="#0f766e" stroke-width="1.5"/>
+          <text x="725" y="184" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0f766e">根拠ルート付きで保持</text>
+          <text x="725" y="203" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0f2c59">結果：ルート B が有効</text>
+        </svg>
+        </div>
+      </div>
+
+      <div class="risk-grid">
+        <div class="risk-card">
+          <span class="risk-num">落とし穴 01</span>
+          <h4>「AIが安全と計算した」だけで本番実行する</h4>
+          <p>実行前の権限確認と、実行後の記録・効果確認・有効性確認を区別します。数値判定は権限の代わりになりません。</p>
+        </div>
+        <div class="risk-card">
+          <span class="risk-num">落とし穴 02</span>
+          <h4>「今の合格リスト」だけを次の部署へ引き継ぐ</h4>
+          <p>対応キーを捨てて結果だけを引き継ぐと、証拠が撤回された後に正しい判定を再構成できない場合があります。</p>
+        </div>
+        <div class="risk-card">
+          <span class="risk-num">落とし穴 03</span>
+          <h4>「個別に安全」だから「同時も安全」と思い込む</h4>
+          <p>個別の影響限界だけでは同時発生時の限界は保証できません。相関と合算される影響の予算を保存する必要があります。</p>
+        </div>
+        <div class="risk-card">
+          <span class="risk-num">落とし穴 04</span>
+          <h4>同じ数値のバックアップ証拠を「重複」として消す</h4>
+          <p>同じ値でも依存する証拠が違えば、撤回後の判定も変わり得ます。依存関係を考慮した圧縮が必要です。</p>
+        </div>
+        <div class="risk-card">
+          <span class="risk-num">落とし穴 05</span>
+          <h4>担当交代や期限切れで「確認義務」をうやむやにする</h4>
+          <p>義務の系譜追跡（ObligationLineage）により、登録した義務は承認された有限の履歴を通じて、未解決義務または正当な完了記録へとつながります。</p>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- 06. Explore the Mathematical Foundations -->
+  <section class="foundations-band" id="mathematical-foundations">
+    <div class="container">
+      <span class="section-eyebrow">Explore the Mathematical Foundations</span>
+      <h2>数理体系・独自性・経済性をさらに詳しく</h2>
+      <p class="band-desc">
+        数学的成果と比較研究を公開しています。著者による研究・自己評価であり、独立した査読ではありません。外部の専門家による検証・反証を歓迎します。
+      </p>
+
+      <div class="repo-grid">
+        <!-- 1 -->
+        <div class="repo-item">
+          <div>
+            <span class="repo-domain">責任OS — 本リポジトリ（Main Repository）</span>
+            <div class="repo-q">有限の観測から判断・責任・承継までを接続する形式証明と再現コード。</div>
+          </div>
+          <div class="repo-btn-group">
+            <a class="repo-btn" href="https://github.com/GhostDriftTheory/responsibility-os-foundations" target="_blank" rel="noopener noreferrer">
+              <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+              responsibility-os-foundations
+            </a>
+            <a class="repo-btn repo-secondary" href="https://github.com/GhostDriftTheory/responsibility-os-foundations/blob/main/research_report_ja.md" target="_blank" rel="noopener noreferrer">研究報告・先行研究比較（§6）</a>
+          </div>
+        </div>
+
+        <!-- 2 -->
+        <div class="repo-item">
+          <div>
+            <span class="repo-domain">Beacon × 有限閉包 — 基礎数理体系</span>
+            <div class="repo-q">有限の観測から保証を生成し、判断と責任を接続する基礎的な数学的構造とは何か。</div>
+          </div>
+          <div class="repo-btn-group">
+            <a class="repo-btn" href="https://github.com/GhostDriftTheory/beacon-finite-closure-foundations" target="_blank" rel="noopener noreferrer">
+              <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+              beacon-finite-closure-foundations
+            </a>
+          </div>
+        </div>
+
+        <!-- 3 -->
+        <div class="repo-item">
+          <div>
+            <span class="repo-domain">保証の経済性 — Assurance Economics</span>
+            <div class="repo-q">保証の質や正当な活動の自由を損なわず、保証管理の負担を抑制できる数理的条件とは何か。</div>
+          </div>
+          <div class="repo-btn-group">
+            <a class="repo-btn" href="https://github.com/GhostDriftTheory/beacon-finite-closure-economics" target="_blank" rel="noopener noreferrer">
+              <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+              beacon-finite-closure-economics
+            </a>
+          </div>
+        </div>
+        <!-- 4 -->
+        <div class="repo-item">
+          <div>
+            <span class="repo-domain">創出障壁 — Independent Creation Barriers</span>
+            <div class="repo-q">個々の数学が既知でも、要求の発見・統合・資源制約が独立創出の障壁となる条件は何か。</div>
+          </div>
+          <div class="repo-btn-group">
+            <a class="repo-btn" href="https://github.com/GhostDriftTheory/beacon-finite-closure-creation-barriers" target="_blank" rel="noopener noreferrer">
+              <svg aria-hidden="true" viewbox="0 0 16 16"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"></path></svg>
+              beacon-finite-closure-creation-barriers
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 07. Technical Appendix -->
+  <div class="container">
+    <aside class="appendix" id="expert-notes">
+      <div class="appendix-intro">
+        <h2>Technical Appendix: 数理・形式検証・監査担当者向け補足</h2>
+        <p style="font-size: 0.87rem; margin-bottom: 0;">
+          Lean 4.19.0（<code>sorry</code>・独自 <code>axiom</code>・<code>native_decide</code> 不使用）および標準ライブラリのみの Python 有理数検証スクリプトによる実装詳細と主張境界の要約です。
+        </p>
+      </div>
+
+      <details>
+        <summary>1. モジュール構成と主要定理マップ（Lean 4 Library）</summary>
+        <div class="details-content">
+          <table class="spec-table">
+            <thead>
+              <tr>
+                <th style="width: 24%;">モジュール</th>
+                <th style="width: 34%;">代表的定理</th>
+                <th style="width: 42%;">形式化された内容</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>ObservationClosure</code><br><code>FourPulseRecovery</code></td>
+                <td><code>beacon_static</code><br><code>beacon_dynamic</code><br><code>observation_count</code><br><code>from_rational_entry_boxes</code></td>
+                <td>単一のBeacon観測行列から静的推定誤差と離散時間軌道誤差の上界を同時導出。必要観測行数の上界と有理数区間演算による係数包囲。</td>
+              </tr>
+              <tr>
+                <td><code>BeaconEvidence</code></td>
+                <td><code>four_pulse_thresholds</code><br><code>decision_sound</code><br><code>no_decoder_after_omission</code><br><code>full_answers_separate</code></td>
+                <td>区間 [339, 705]（1,000倍尺度） による閾値判定の健全性。権限・実効性・現在有効性の3軸による8状態分離と、いずれか1軸を忘却した場合の復元不能性。</td>
+              </tr>
+              <tr>
+                <td><code>ResponsibilityHandoff</code><br><code>EvidenceDecoding</code><br><code>EvidenceToHandoff</code></td>
+                <td><code>current_rows_insufficient</code><br><code>handoff_exact</code><br><code>staged_verdict_exact</code><br><code>minimum_two</code><br><code>high_iff_withdrawn</code></td>
+                <td>結合結果のみの保存では証拠撤回時に破綻することの証明、共有キー max-plus 計算との厳密一致（92,160ケース検証）、明示された有限モデルでの2観測の最小性。</td>
+              </tr>
+              <tr>
+                <td><code>ObligationLineage</code></td>
+                <td><code>history_has_endpoint</code><br><code>merge_preserves_sources</code><br><code>recheck_blocks_finalization</code><br><code>terminal_persists</code></td>
+                <td>境界で登録された義務が任意の有限承認履歴を通じてオープン義務または正当なクローズ端点へ到達すること、およびリソース再確認未了時の完了阻止。</td>
+              </tr>
+              <tr>
+                <td><code>CrossAssurance</code></td>
+                <td><code>paired_trajectory_bound</code><br><code>Concrete.withdrawal_counterexample</code><br><code>cross_assurance_end_to_end</code><br><code>reused_verified_equals_full</code></td>
+                <td>指定された物理状態・AI介入影響・サイバー介入影響の3領域保証。結合サイバー制約撤回時の到達可能反例（影響度2）、無関係ドメイン証明書の再利用等価性、6種クレデンシャル検証。</td>
+              </tr>
+              <tr>
+                <td><code>AssuranceEvolution</code></td>
+                <td><code>envelope_two_sided_growth</code><br><code>widen_sound</code><br><code>prune_preserves_bound</code><br><code>observed_received_end_to_end</code></td>
+                <td>方向付き距離による未観測行動への一般化（適合・反証の双方拡大）、モデル変更予算による区間拡張、依存ソース付き圧縮（<code>prune</code>）による、宣言された問い合わせ・撤回状態における境界値の厳密保存。</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </details>
+
+      <details>
+        <summary>2. 主張されていること・主張されていないこと（Scope &amp; Non-Claims）</summary>
+        <div class="details-content">
+          <ul>
+            <li><strong>入力と離散時間の境界</strong>：連続時間カーネルの積分評価（<code>kernelTable</code>）はPython側の検証済み有理数計算から供給される入力であり、Leanはその下流の代数・離散時間ダイナミクスを検証します。連続時間の散逸議論はレポート本文に留まります。</li>
+            <li><strong>信頼境界（Trust Boundary）</strong>：外部レジストリの真実性、暗号学的署名、センサーの物理的校正、現実の組織権限の正当性はLeanの外側（<code>Realization</code> / <code>Credential</code> の入力契約）にあります。</li>
+            <li><strong>反例の意味</strong>：証拠撤回後に到達可能となる反例（<code>withdrawal_counterexample</code> 等）は「普遍的保証が成り立たないこと（HOLD）」を示すものであり、「実際にインシデントが発生した記録」ではありません。</li>
+            <li><strong>固定スキーマと一般定理の区別</strong>：静的・動的誤差限界、軌道比較、ハンドオフ再構成、方向付き包絡線・圧縮は明示された仮定のもとでの一般定理です。一方、2観測の最小性や8状態の具体例、<code>CrossAssurance</code> と <code>AssuranceEvolution</code> の受信アダプタは、宣言された有限モデル・実装済みスキーマを検証対象とします。</li>
+            <li><strong>保証と責任の区別</strong>：数値基準の適合は実行権限を与えません。モデル内の完了判定は法的責任の最終確定ではなく、実機停止の制御実装でもありません。過去に正当に閉じた義務を後の失効が消すことはなく、現在の再確認義務は別途発生し得ます。</li>
+            <li><strong>比較研究と独自性</strong>：既知の個別手法ではなく、有限の証拠生成から責任承継までを接続した構成を検討対象としています。同一情報での既存手法との等価性も報告しており、数学的原理の歴史的優先性、特許上の新規性、一般的な計算・経済優位性を本研究のみで立証するものではありません。詳細は<a href="https://github.com/GhostDriftTheory/responsibility-os-foundations/blob/main/research_report_ja.md" target="_blank" rel="noopener noreferrer">研究報告書 §6</a>を参照してください。</li>
+          </ul>
+        </div>
+      </details>
+
+      <details>
+        <summary>3. 再現手順と自動公理監査（Reproducibility）</summary>
+        <div class="details-content">
+          <p>
+            Python（標準ライブラリのみ・ネットワーク不要・厳密有理数演算）および Lean 4.19.0（外部パッケージ不要）でローカル再現およびCI監査が可能です。<code>--audit-lean</code> モードは、検証スクリプトの監査対象宣言について、標準の3公理（<code>propext</code>, <code>Classical.choice</code>, <code>Quot.sound</code>）以外への推移的依存や欠落宣言がないことを自動検査します。
+          </p>
+          <pre><code># 1. Python 厳密有理数検証スクリプト（リポジトリルートで実行）
+python3 verify_beacon_evidence.py
+python3 verify_responsibility_handoff.py
+python3 verify_cross_assurance.py
+python3 verify_assurance_evolution.py
+
+# 2. Lean 4 ビルド ＆ 公理監査
+lake build --wfail
+lake env lean -DwarningAsError=true ResponsibilityOS/AssuranceEvolution.lean
+python3 verify_assurance_evolution.py --audit-lean</code></pre>
+        </div>
+      </details>
+    </aside>
+  </div>
+
+  <footer>
+    <div class="footer-inner">
+      <span>© 2026 株式会社AIアシュアランス (AI Assurance, Inc.) — All rights reserved.</span>
+      <span>Responsibility OS Mathematical Foundations</span>
+    </div>
+  </footer>
+
+</body>
+</html>
